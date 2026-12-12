@@ -768,8 +768,7 @@ export default function ChangesControls( { id, type } ) {
 											onClick: () =>
 												openDialog( 'discard' ),
 											isDisabled:
-												blocked ||
-												( viewPending && dirty ),
+												blocked || dirty,
 										},
 									]
 								: [] ),
@@ -1003,7 +1002,7 @@ export default function ChangesControls( { id, type } ) {
 									size: 'compact',
 									isDestructive: true,
 									disabled:
-										blocked || ( viewPending && dirty ),
+										blocked || dirty,
 									onClick: () => openDialog( 'discard' ),
 								},
 								actions.discard
