@@ -1,4 +1,4 @@
-=== Scheduled Content Changes ===
+=== Edit Ahead ===
 Contributors: dhrrob
 Tags: editorial workflow, scheduling, block editor, posts, pages
 Requires at least: 7.2
@@ -8,13 +8,21 @@ Stable tag: 0.1.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/old-licenses/gpl-2.0.html
 
-Save a private concept or schedule an update to a published post or page from the block editor.
+Make the edits now. Publish them when you’re ready.
 
 == Description ==
 
-Edit a published post or page and find **Changes** in the document settings. Save your edits as a concept to finish later, or schedule them for a date and time in your site's timezone. The current version stays public until the update is applied.
+Get your next update ready in WordPress.
 
-Each post or page can have one pending version. Use **New concept** in the Posts or Pages list to start editing a concept, or **Edit concept** to reopen an existing one. Editors can also manage pending changes under **Changes** in the document settings.
+Your campaign starts Monday. You can update the landing page on Friday.
+
+With Edit Ahead, open a published post or page, make your changes, and save them as a draft. Visitors still see the current version. Come back to finish the update, publish it when you’re ready, or choose when it should go live.
+
+It works in the WordPress block editor you already use. The next version stays with the original page, so you can pick up where you left off.
+
+= For teams and developers =
+
+Editors can prepare changes within their existing WordPress permissions. Scheduling and publishing require publishing access. If the live page and the pending update change the same field differently, the plugin flags it for review. Developers can extend which REST fields participate, and site operators can use their existing WP-Cron setup.
 
 == Known limitations ==
 
@@ -26,7 +34,7 @@ Each post or page can have one pending version. Use **New concept** in the Posts
 
 == Installation ==
 
-1. Install and activate Scheduled Content Changes.
+1. Install and activate Edit Ahead.
 2. Open a published post or page in the block editor.
 3. Edit the post, then choose **Save as concept** or **Schedule changes** under **Changes** in the document settings.
 

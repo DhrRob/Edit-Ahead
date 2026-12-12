@@ -1,6 +1,6 @@
 <?php
 /**
- * Plugin Name: Scheduled Content Changes
+ * Plugin Name: Edit Ahead
  * Description: Save concepts and schedule updates to published posts and pages from the block editor.
  * Version: 0.1.0
  * Requires at least: 7.2
@@ -9,12 +9,12 @@
  * Author URI: https://www.robmigchels.com
  * License: GPL-2.0-or-later
  * License URI: https://www.gnu.org/licenses/old-licenses/gpl-2.0.html
- * Text Domain: scheduled-content-changes
+ * Text Domain: edit-ahead
  *
- * @package ScheduledContentChanges
+ * @package EditAhead
  */
 
-namespace RobMigchels\ScheduledContentChanges;
+namespace RobMigchels\EditAhead;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
