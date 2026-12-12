@@ -1,0 +1,17 @@
+{
+  "name": "robmigchels/edit-ahead",
+  "description": "Scheduled content changes for WordPress",
+  "type": "wordpress-plugin",
+  "license": "GPL-2.0-or-later",
+  "require": {
+    "php": ">=8.3"
+  },
+  "require-dev": {
+    "phpunit/phpunit": "^9.6",
+    "yoast/phpunit-polyfills": "^1.1",
+    "wp-phpunit/wp-phpunit": "^7.2"
+  },
+  "scripts": {
+    "test": "phpunit"
+  }
+}

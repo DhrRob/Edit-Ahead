@@ -15,6 +15,6 @@ Scheduled Content Changes is a WordPress plugin for the block editor. It manages
 
 ## Verification
 
-From the enclosing Bedrock project root, use `lando phpcs --standard=WordPress --extensions=php web/app/plugins/scheduled-content-changes` and `lando node --check web/app/plugins/scheduled-content-changes/assets/editor.js`. There is no repository test runner or JavaScript build step.
+From the enclosing Bedrock project root, use `lando phpcs --standard=WordPress --extensions=php web/app/plugins/scheduled-content-changes` and `lando node --check web/app/plugins/scheduled-content-changes/build/editor.js`. Run `npm run build` from the plugin root after changing editor source, and run `composer test` with the WordPress test library configured.
 
 For behavior changes, test the affected flow on published posts and pages in the block editor and verify the live post before and after application. For scheduling changes, also exercise conflicts, permissions, and a specific WP-Cron event on a development site. Use WordPress Plugin Check for release checks. Keep test data isolated and confirm the target site before running commands that write data.

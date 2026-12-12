@@ -48,6 +48,13 @@ Deactivating the plugin returns scheduled updates to concept. Deleting it throug
 - Scheduled updates use the scheduling user's permissions at execution. If access has been removed, the update returns to concept for review.
 - Database locking and rollback use MySQL or MariaDB advisory locks and transactions. External side effects triggered by save hooks cannot be rolled back by the database transaction.
 
+## Project structure
+
+- `scheduled-content-changes.php` and `uninstall.php` are the WordPress entry points.
+- `includes/domain/` contains field definitions and pending change storage; `includes/rest/` contains the REST controller; `includes/editor/` contains editor and preview integration.
+- `src/editor/` contains editor JavaScript, `assets/` contains static assets, and `build/` contains the production editor bundle.
+- `tests/integration/` contains PHPUnit tests; `tests/manual/` contains the WP-CLI development-site check.
+
 ## Development
 
 The plugin repository is located at `web/app/plugins/scheduled-content-changes` in the local Bedrock project. The Lando site is configured at `https://pagechanges.lndo.site/`. The project supplies PHP 8.5, Node 22, WP-CLI, and WordPress Coding Standards. Check the installed WordPress version before compatibility testing.
@@ -56,11 +63,19 @@ From the Bedrock project root, run:
 
 ```sh
 lando phpcs --standard=WordPress --extensions=php web/app/plugins/scheduled-content-changes
-lando node --check web/app/plugins/scheduled-content-changes/assets/editor.js
+lando node --check web/app/plugins/scheduled-content-changes/build/editor.js
 ```
 
-The editor script is maintained directly in `assets/editor.js` and uses WordPress-provided packages. There is no build step in this repository. For release checks, run WordPress Plugin Check and test the installable package on a supported WordPress version. Keep `readme.txt` as the WordPress.org directory readme.
+The editor entry point is `src/editor.js`, with modules in `src/editor/`. Run `npm run build` to produce the single script loaded by WordPress, or `npm start` to rebuild while developing. Commit the generated files in `build/` with the source changes. For release checks, run WordPress Plugin Check and test the installable package on a supported WordPress version. Keep `readme.txt` as the WordPress.org directory readme.
 
-On a development site with the plugin active, run `lando wp eval-file web/app/plugins/scheduled-content-changes/tests/preview.php` from the Bedrock root for isolated preview regression checks. The script creates and removes temporary posts, pages, and a user.
+On a development site with the plugin active, run `lando wp eval-file web/app/plugins/scheduled-content-changes/tests/manual/preview.php` from the Bedrock root for isolated preview regression checks. The script creates and removes temporary posts, pages, and a user.
 
 See [Architecture](docs/ARCHITECTURE.md) for storage, scheduling, and the field extension point. See [AGENTS.md](AGENTS.md) for contributor guidance.
+
+### Automated tests and build tooling
+
+Run `composer install` and `npm install` in the plugin directory. Composer installs PHPUnit, the WordPress test library, and its PHPUnit polyfills. The integration suite also needs a WordPress core installation and a **dedicated, disposable database**: the WordPress test bootstrap installs tables and can delete test tables in that database.
+
+In the enclosing Lando project, `npm test` uses the existing dedicated `edit_ahead_test` database and runs PHPUnit in the PHP service. Create that database and grant the Lando database user access before the first run. For other environments, set `WP_TESTS_CORE_DIR` to the WordPress core directory and `WP_TESTS_DB_NAME` to the dedicated database name. Set `WP_TESTS_DB_HOST`, `WP_TESTS_DB_USER`, and `WP_TESTS_DB_PASSWORD` for its connection, then run `npm test` (or `composer test`) from the plugin directory. `tests/wp-tests-config.php` reads these variables; `WP_TESTS_CONFIG_FILE_PATH` can point to an alternative WordPress test configuration, and `WP_TESTS_DIR` can override the Composer-installed test library. Run the command in an environment with PHP's `mysqli` extension enabled. The existing WP-CLI preview script remains available for development-site checks.
+
+`npm run build` uses WordPress scripts to produce the bundle in `build/`.
