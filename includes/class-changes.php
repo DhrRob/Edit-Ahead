@@ -172,6 +172,7 @@ final class Changes {
 					'version'      => wp_generate_uuid4(),
 					'scheduled_at' => $scheduled,
 					'user_id'      => get_current_user_id(),
+					'saved_at'     => time(),
 					'issue'        => '',
 				);
 

@@ -40,9 +40,13 @@ Editors can prepare changes within their existing WordPress permissions. Schedul
 
 == Frequently Asked Questions ==
 
+= Can I preview a concept? =
+
+Yes. Open the concept and use WordPress Preview to see the current editor contents, including unsaved edits. Preview leaves the live version, saved concept, and schedule unchanged. Choose Save concept to keep your work; background autosaving is paused during concept editing. Preview uses WordPress core's field support; settings such as templates and categories may still show their live values.
+
 = When will a scheduled update go live? =
 
-WordPress applies scheduled updates when WP-Cron runs on or after the selected time. The site timezone is shown in the date picker. The original publication date stays the same.
+A notice in the live editor lets you open scheduled changes. Use **Remove schedule** in the Changes actions to stop automatic publication and keep the changes as a concept. WordPress applies scheduled updates when WP-Cron runs on or after the selected time. The site timezone is shown in the date picker. The original publication date stays the same.
 
 = What happens if the live post changes in the meantime? =
 

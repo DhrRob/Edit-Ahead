@@ -22,6 +22,7 @@
 		Button,
 		CheckboxControl,
 		DatePicker,
+		DropdownMenu,
 		Flex,
 		Modal,
 		Notice,
@@ -31,6 +32,7 @@
 	const {
 		createElement: el,
 		Fragment,
+		createPortal,
 		useCallback,
 		useEffect,
 		useRef,
@@ -39,26 +41,48 @@
 	const { __, _x, sprintf } = wp.i18n;
 	const lock = 'scheduled-content-changes/concept';
 	let conceptToOpen = window.scheduledContentChangesConcept;
+	let previewContext;
+
+	// Core Preview uses the same REST autosave route as background autosaving.
+	// Scope the marker to the active editor, post, and explicit preview operation.
+	apiFetch.use((options, next) => {
+		const context = previewContext;
+		const requestPath = options.path || options.url || '';
+		const base = context?.type === 'page' ? 'pages' : 'posts';
+		if (
+			context?.working.current &&
+			!context.busy.current &&
+			context.registry.select(editor.store).isPreviewingPost() &&
+			options.method?.toUpperCase() === 'POST' &&
+			new URL(requestPath, window.location.origin).pathname.endsWith(
+				'/wp/v2/' + base + '/' + context.id + '/autosaves'
+			)
+		) {
+			const headers = { ...options.headers, 'X-Edit-Ahead-Preview': '1' };
+			return next({ ...options, headers });
+		}
+		return next(options);
+	});
 	const actions = {
 		concept: __('Save as concept', 'edit-ahead'),
 		schedule: __('Schedule changes', 'edit-ahead'),
-		unschedule: __('Return to concept', 'edit-ahead'),
+		unschedule: __('Remove schedule', 'edit-ahead'),
 		publish: __('Publish changes now', 'edit-ahead'),
 		discard: __('Discard pending changes', 'edit-ahead'),
 	};
 
 	/**
-	 * Creates a decorative icon from the bundled Gutenberg SVG symbols.
+	 * Creates a decorative icon from the bundled SVG symbols.
 	 *
 	 * @since 0.1.0
 	 *
-	 * @param {string} name Gutenberg icon slug.
+	 * @param {string} name Icon slug.
 	 * @return {Element} Icon for a WordPress editor control.
 	 */
 	function editorIcon(name) {
 		return el(
 			'svg',
-			{ viewBox: '0 0 24 24', 'aria-hidden': true, focusable: 'false' },
+			{ viewBox: name === 'actions' ? '0 0 640 640' : '0 0 24 24', 'aria-hidden': true, focusable: 'false' },
 			el('use', { href: '#scheduled-content-changes-icon-' + name })
 		);
 	}
@@ -284,6 +308,12 @@
 	}) {
 		const [day, setDay] = useState(initial.slice(0, 10));
 		const [time, setTime] = useState(initial.slice(11, 16));
+		const [now, setNow] = useState(() => new Date());
+
+		useEffect(() => {
+			const timer = setInterval(() => setNow(new Date()), 1000);
+			return () => clearInterval(timer);
+		}, []);
 
 		return el(
 			Modal,
@@ -305,11 +335,11 @@
 					Flex,
 					{ direction: 'column', align: 'stretch', gap: 4 },
 					error &&
-						el(
-							Notice,
-							{ status: 'error', isDismissible: false },
-							error
-						),
+					el(
+						Notice,
+						{ status: 'error', isDismissible: false },
+						error
+					),
 					el(DatePicker, {
 						currentDate: day + 'T12:00:00',
 						onChange: (next) => next && setDay(next.slice(0, 10)),
@@ -321,12 +351,13 @@
 						onChange: setTime,
 						required: true,
 						help: sprintf(
-							/* translators: %s: The site's timezone. */
+							/* translators: 1: Site timezone. 2: Current time in the site timezone. */
 							__(
-								'Site timezone: %s',
+								'Site timezone: %1$s. Current time: %2$s',
 								'edit-ahead'
 							),
-							timezone
+							timezone,
+							date.date('H:i', now)
 						),
 						__nextHasNoMarginBottom: true,
 					}),
@@ -358,14 +389,32 @@
 	 */
 	function ChangesControls({ id, type }) {
 		const registry = data.useRegistry();
+		const [toolbarTarget, setToolbarTarget] = useState(null);
+		useEffect(() => {
+			const container = document.createElement('span');
+			const place = () => {
+				const button = document.querySelector('.editor-header__settings .editor-post-publish-button');
+				if (button && button.previousElementSibling !== container) {
+					button.parentNode.insertBefore(container, button);
+				}
+				setToolbarTarget(button ? container : null);
+			};
+			place();
+			const observer = new MutationObserver(place);
+			observer.observe(document.body, { childList: true, subtree: true });
+			return () => { observer.disconnect(); container.remove(); };
+		}, []);
 		const [state, setState] = useState(null);
 		const [working, setWorking] = useState(null);
 		const [busy, setBusy] = useState(false);
 		const [error, setError] = useState('');
 		const [dialog, setDialog] = useState('');
 		const [reviewed, setReviewed] = useState(false);
+		const [loadAttempt, setLoadAttempt] = useState(0);
 		const workingRef = useRef(null);
 		const busyRef = useRef(false);
+		const autosaveSettingsRef = useRef(null);
+		const initializationRef = useRef(null);
 		const path = '/scheduled-content-changes/v1/posts/' + id;
 		const { dirty, saving, modified, locked } = data.useSelect((select) => {
 			const store = select(editor.store);
@@ -384,9 +433,41 @@
 		const noticeStore = registry.dispatch(notices.store);
 		const core = registry.dispatch(coreData.store);
 
+		/**
+		 * Clears only our temporary server preview, then forgets its cached link.
+		 */
+		async function clearPreview() {
+			await apiFetch({ path: path + '/preview', method: 'DELETE' });
+			core.receiveAutosaves(id, []);
+		}
+
+		/**
+		 * Restores timers changed by this editor without replacing others' settings.
+		 */
+		function restoreAutosaveSettings() {
+			const previous = autosaveSettingsRef.current;
+			if (previous) {
+				const current = registry.select(editor.store).getEditorSettings();
+				const restored = {};
+				for (const key of Object.keys(previous)) {
+					if (current[key] === 0) {
+						restored[key] = previous[key];
+					}
+				}
+				controls.updateEditorSettings(restored);
+				autosaveSettingsRef.current = null;
+			}
+		}
+
 		useEffect(() => {
 			let active = true;
-			apiFetch({ path }).then(
+			if (!initializationRef.current) {
+				initializationRef.current = clearPreview().catch((failure) => {
+					initializationRef.current = null;
+					throw failure;
+				});
+			}
+			initializationRef.current.then(() => apiFetch({ path })).then(
 				(response) => {
 					if (active && !workingRef.current && !busyRef.current) {
 						setState(response);
@@ -396,10 +477,10 @@
 					if (active) {
 						setError(
 							failure.message ||
-								__(
-									'Could not load pending changes.',
-									'edit-ahead'
-								)
+							__(
+								'Could not load pending changes.',
+								'edit-ahead'
+							)
 						);
 					}
 				}
@@ -408,9 +489,11 @@
 			return () => {
 				active = false;
 			};
-		}, [path, modified]);
+		}, [path, modified, loadAttempt]);
 
 		useEffect(() => {
+			const context = { registry, id, type, working: workingRef, busy: busyRef };
+			previewContext = context;
 			hooks.addFilter('editor.preSavePost', lock, (edits, options) => {
 				if (!workingRef.current && !busyRef.current) {
 					return edits;
@@ -420,7 +503,9 @@
 				if (
 					options?.isPreview &&
 					options.isAutosave &&
-					!edits.status &&
+					(!edits.status || edits.status === 'publish') &&
+					registry.select(editor.store).getEditedPostAttribute('status') === 'publish' &&
+					!registry.select(editor.store).isPostLocked() &&
 					!busyRef.current
 				) {
 					return edits;
@@ -435,9 +520,13 @@
 			});
 
 			return () => {
+				if (previewContext === context) {
+					previewContext = undefined;
+				}
 				hooks.removeFilter('editor.preSavePost', lock);
 				controls.unlockPostSaving(lock);
-				controls.unlockPostAutosaving(lock);
+				restoreAutosaveSettings();
+				core.receiveAutosaves(id, []);
 				noticeStore.removeNotice(lock);
 
 				// The Site Editor can reopen this post without reloading the page.
@@ -476,7 +565,7 @@
 					.getEntityRecord('postType', type, id);
 				const version =
 					mode === 'new-concept' ||
-					(mode === 'pending' && response.pending)
+						(mode === 'pending' && response.pending)
 						? response
 						: null;
 				const values = {
@@ -484,6 +573,22 @@
 					...version?.pending?.changes,
 				};
 				const next = withValues(record, response.fields, values);
+				if (version) {
+					if (!autosaveSettingsRef.current) {
+						const settings = registry.select(editor.store).getEditorSettings();
+						autosaveSettingsRef.current = {
+							autosaveInterval: settings.autosaveInterval,
+							localAutosaveInterval: settings.localAutosaveInterval,
+						};
+					}
+					controls.updateEditorSettings({ autosaveInterval: 0, localAutosaveInterval: 0 });
+					controls.lockPostSaving(lock);
+				} else {
+					restoreAutosaveSettings();
+					controls.unlockPostSaving(lock);
+				}
+				// A clean overlaid concept still needs its own first preview autosave.
+				core.receiveAutosaves(id, []);
 
 				workingRef.current = version;
 				setWorking(version);
@@ -499,14 +604,6 @@
 					false,
 					saved
 				);
-
-				if (version) {
-					controls.lockPostSaving(lock);
-					controls.lockPostAutosaving(lock);
-				} else {
-					controls.unlockPostSaving(lock);
-					controls.unlockPostAutosaving(lock);
-				}
 			},
 			[controls, core, id, registry, type]
 		);
@@ -569,6 +666,9 @@
 		 * @param {string} datetime Site-local datetime for a schedule.
 		 */
 		async function submit(action, datetime = '') {
+			if (busyRef.current || registry.select(editor.store).isSavingPost()) {
+				return;
+			}
 			setError('');
 			setBusy(true);
 			busyRef.current = true;
@@ -595,6 +695,7 @@
 					patch = collect(registry, state, workingRef.current);
 				}
 
+				await clearPreview();
 				const response = await apiFetch({
 					path,
 					method: 'POST',
@@ -647,10 +748,10 @@
 			} catch (failure) {
 				setError(
 					failure.message ||
-						__(
-							'Could not save your changes.',
-							'edit-ahead'
-						)
+					__(
+						'Could not save your changes.',
+						'edit-ahead'
+					)
 				);
 			} finally {
 				busyRef.current = false;
@@ -662,11 +763,15 @@
 		 * Reloads the current live record before returning to regular editing.
 		 */
 		async function returnToLive() {
+			if (busyRef.current || registry.select(editor.store).isSavingPost()) {
+				return;
+			}
 			setError('');
 			setBusy(true);
 			busyRef.current = true;
 
 			try {
+				await clearPreview();
 				const response = await apiFetch({ path });
 				const base = type === 'page' ? 'pages' : 'posts';
 				const liveRecord = await apiFetch({
@@ -683,10 +788,10 @@
 			} catch (failure) {
 				setError(
 					failure.message ||
-						__(
-							'Could not open the live version.',
-							'edit-ahead'
-						)
+					__(
+						'Could not open the live version.',
+						'edit-ahead'
+					)
 				);
 			} finally {
 				busyRef.current = false;
@@ -694,6 +799,8 @@
 			}
 		}
 
+		const returnToLiveRef = useRef(returnToLive);
+		returnToLiveRef.current = returnToLive;
 		const blocked = busy || saving || locked;
 		const viewPending = pending && !working;
 		const needsReview = working && pending?.conflicts?.length > 0;
@@ -712,16 +819,30 @@
 		};
 		const title = __('Changes', 'edit-ahead');
 		const scheduled = Boolean(pending?.scheduledAt);
-		const status = scheduled
-			? sprintf(
+		const status = working && dirty
+			? __('Unsaved changes', 'scheduled-content-changes')
+			: scheduled
+				? sprintf(
 					/* translators: %s: The scheduled update date and time. */
 					__('Scheduled for %s', 'edit-ahead'),
 					date.dateI18n(
-						date.getSettings().formats.datetimeAbbreviated,
+						date.getSettings().formats.datetime,
 						pending.scheduledAt
 					)
 				)
-			: pending && __('Concept saved', 'edit-ahead');
+				: pending?.savedAt
+					? sprintf(
+						/* translators: %s: The date and time the concept was saved. */
+						__('Concept saved %s', 'edit-ahead'),
+						date.dateI18n(date.getSettings().formats.datetime, pending.savedAt)
+					)
+					: pending && __('Concept saved', 'edit-ahead');
+		const statusWithAuthor = status && !scheduled && !dirty && pending?.savedBy
+			? sprintf(
+				/* translators: 1: Concept status and save time. 2: Editor name. */
+				__('%1$s by %2$s', 'edit-ahead'), status, pending.savedBy
+			)
+			: status;
 		const saveConcept = state && !viewPending && (!scheduled || dirty);
 		const cannotOpen = blocked || dirty;
 		const cannotStage = blocked || !canStage;
@@ -739,26 +860,51 @@
 				noticeStore.createInfoNotice(
 					creatingConcept
 						? __(
-								'You’re creating a concept.',
-								'edit-ahead'
-							)
+							'You’re creating a concept.',
+							'edit-ahead'
+						)
 						: __(
-								'You’re editing pending changes.',
-								'edit-ahead'
-							),
-					options
+							'You’re editing pending changes.',
+							'edit-ahead'
+						),
+					{
+						...options,
+						actions: [{
+							label: __('Return to live editor', 'scheduled-content-changes'),
+							onClick: () => returnToLiveRef.current(),
+							disabled: cannotOpen,
+						}],
+					}
+				);
+			} else if (scheduled) {
+				noticeStore.createSuccessNotice(
+					sprintf(
+						/* translators: %s: The scheduled update date and time. */
+						type === 'page'
+							? __('This page has changes scheduled for %s.', 'scheduled-content-changes')
+							: __('This post has changes scheduled for %s.', 'scheduled-content-changes'),
+						date.dateI18n(date.getSettings().formats.datetime, pending.scheduledAt)
+					),
+					{
+						...options,
+						actions: [{
+							label: __('Edit scheduled changes', 'edit-ahead'),
+							onClick: () => openVersion(true),
+							disabled: cannotOpen,
+						}],
+					}
 				);
 			} else if (hasConcept) {
 				noticeStore.createInfoNotice(
 					type === 'page'
 						? __(
-								'This page has a saved concept.',
-								'edit-ahead'
-							)
+							'This page has a saved concept.',
+							'edit-ahead'
+						)
 						: __(
-								'This post has a saved concept.',
-								'edit-ahead'
-							),
+							'This post has a saved concept.',
+							'edit-ahead'
+						),
 					{
 						...options,
 						actions: [
@@ -777,12 +923,15 @@
 				noticeStore.removeNotice(lock);
 			}
 		}, [
+			cannotOpen,
 			conceptActionDisabled,
 			creatingConcept,
 			editingPending,
 			hasConcept,
 			noticeStore,
 			openVersion,
+			pending?.scheduledAt,
+			scheduled,
 			type,
 		]);
 
@@ -810,9 +959,26 @@
 		return el(
 			Fragment,
 			null,
+			toolbarTarget && state && createPortal(
+				el('span', { style: { display: 'inline-flex', alignItems: 'center', gap: '8px' } },
+					el(DropdownMenu, {
+						icon: editorIcon('actions'),
+						label: __('Changes actions', 'scheduled-content-changes'),
+						controls: [
+							...(state.canPublish && (!viewPending || !pending.conflicts.length) ? [{ title: scheduleTitle, onClick: () => openDialog('schedule'), isDisabled: viewPending ? cannotOpen : cannotStage }] : []),
+							...(working && state.canPublish ? [{ title: actions.publish, onClick: () => openDialog('publish'), isDisabled: cannotStage }] : []),
+							...(scheduled && !(working && dirty) ? [{ title: actions.unschedule, onClick: () => openDialog('unschedule'), isDisabled: cannotOpen }] : []),
+							...(pending ? [{ title: actions.discard, onClick: () => openDialog('discard'), isDisabled: blocked || (viewPending && dirty) }] : []),
+						],
+					}),
+					saveConcept && el(Button, { variant: 'secondary', size: 'compact', disabled: cannotStage || !dirty, onClick: () => submit('concept') },
+						working && !scheduled ? __('Save concept', 'scheduled-content-changes') : actions.concept)
+				), toolbarTarget
+			),
 			el(
 				editor.PluginPostStatusInfo,
 				{ className: 'scheduled-content-changes-settings' },
+				el('style', null, '.components-panel__row.scheduled-content-changes-settings { min-height: 0; }'),
 				el(
 					Flex,
 					{
@@ -821,239 +987,234 @@
 						gap: 2,
 						style: { width: '100%' },
 					},
-					el(
-						Flex,
-						{ gap: 2, wrap: true, justify: 'space-between' },
-						el('strong', null, title),
-						status && el('span', null, status)
+					status && el(
+						'div',
+						{ style: { display: 'flex', alignItems: 'flex-start', gap: '8px', minHeight: '24px' } },
+						el('span', { className: 'dataforms-layouts-panel__field-label dataforms-layouts-panel__field-label--label-position-side' }, title),
+						el('span', { className: 'dataforms-layouts-panel__field-control' }, statusWithAuthor)
 					),
+					working && el('p', null, __(
+						'Preview your changes with WordPress Preview. Choose Save concept to keep them.',
+						'edit-ahead'
+					)),
 					error &&
-						!dialog &&
-						el(
-							Notice,
-							{ status: 'error', isDismissible: false },
-							error
-						),
+					!dialog &&
+					el(
+						Notice,
+						{ status: 'error', isDismissible: false },
+							error,
+							!state && el(Button, {
+								variant: 'link',
+								onClick: () => { setError(''); setLoadAttempt((attempt) => attempt + 1); },
+							}, __('Retry', 'edit-ahead'))
+					),
 					!state && !error && el(Spinner),
 					pending?.issue &&
-						el(
-							Notice,
-							{ status: 'warning', isDismissible: false },
-							describeIssue(pending.issue)
-						),
+					el(
+						Notice,
+						{ status: 'warning', isDismissible: false },
+						describeIssue(pending.issue)
+					),
 					needsReview &&
-						el(
-							Flex,
-							{ direction: 'column', align: 'stretch', gap: 2 },
-							el(
-								'span',
-								null,
-								sprintf(
-									/* translators: %s: A comma-separated list of conflicting field labels. */
-									__(
-										'Also edited on the live version: %s.',
-										'edit-ahead'
-									),
-									pending.conflicts
-										.map(
-											(key) =>
-												state.fields[key]?.label || key
-										)
-										.join(', ')
-								)
-							),
-							el(CheckboxControl, {
-								label: __(
-									'I reviewed the live version and want to keep my changes.',
-									'edit-ahead'
-								),
-								checked: reviewed,
-								onChange: setReviewed,
-								__nextHasNoMarginBottom: true,
-							})
-						),
-					viewPending &&
-						dirty &&
-						el(
-							'span',
-							null,
-							__(
-								'Save or undo your current live edits before opening the pending version.',
-								'edit-ahead'
-							)
-						),
-					working &&
-						dirty &&
-						el(
-							'span',
-							null,
-							__(
-								'Save or undo your unsaved edits before returning to the live editor.',
-								'edit-ahead'
-							)
-						),
 					el(
 						Flex,
-						{ justify: 'flex-start', wrap: true, gap: 2 },
-						viewPending &&
-							el(
-								Button,
-								{
-									variant: 'secondary',
-									size: 'compact',
-									icon: editorIcon('pencil'),
-									disabled: cannotOpen,
-									onClick: () => openVersion(),
-								},
-								scheduled
-									? __(
-											'Edit scheduled changes',
-											'edit-ahead'
-										)
-									: __(
-											'Edit concept',
-											'edit-ahead'
-										)
-							),
-						saveConcept &&
-							el(
-								Button,
-								{
-									variant: 'secondary',
-									size: 'compact',
-									icon: editorIcon('file'),
-									disabled: cannotStage,
-									onClick: () => submit('concept'),
-								},
-								working && !scheduled
-									? __(
-											'Save concept',
-											'edit-ahead'
-										)
-									: actions.concept
-							),
-						state?.canPublish &&
-							(!viewPending || !pending.conflicts.length) &&
-							el(
-								Button,
-								{
-									variant: 'secondary',
-									size: 'compact',
-									icon: editorIcon('calendar'),
-									disabled: viewPending
-										? cannotOpen
-										: cannotStage,
-									onClick: () => openDialog('schedule'),
-								},
-								scheduleTitle
-							),
-						working &&
-							state.canPublish &&
-							el(
-								Button,
-								{
-									variant: 'tertiary',
-									size: 'compact',
-									icon: editorIcon('check'),
-									disabled: cannotStage,
-									onClick: () => openDialog('publish'),
-								},
-								actions.publish
-							)
-					),
-					(pending || working) &&
+						{ direction: 'column', align: 'stretch', gap: 2 },
 						el(
-							Flex,
-							{ justify: 'flex-start', wrap: true, gap: 1 },
-							scheduled &&
-								!(working && dirty) &&
-								el(
-									Button,
-									{
-										variant: 'tertiary',
-										size: 'compact',
-										icon: editorIcon('undo'),
-										disabled: cannotOpen,
-										onClick: () => submit('unschedule'),
-									},
-									actions.unschedule
+							'span',
+							null,
+							sprintf(
+								/* translators: %s: A comma-separated list of conflicting field labels. */
+								__(
+									'Also edited on the live version: %s.',
+									'edit-ahead'
 								),
-							working &&
-								el(
-									Button,
-									{
-										variant: 'tertiary',
-										size: 'compact',
-										icon: editorIcon('external'),
-										disabled: cannotOpen,
-										onClick: returnToLive,
-									},
-									__(
-										'Return to live editor',
-										'edit-ahead'
+								pending.conflicts
+									.map(
+										(key) =>
+											state.fields[key]?.label || key
 									)
-								),
-							pending &&
-								el(
-									Button,
-									{
-										variant: 'tertiary',
-										size: 'compact',
-										icon: editorIcon('trash'),
-										isDestructive: true,
-										disabled:
-											blocked || (viewPending && dirty),
-										onClick: () => openDialog('discard'),
-									},
-									actions.discard
-								)
+									.join(', ')
+							)
+						),
+						el(CheckboxControl, {
+							label: __(
+								'I reviewed the live version and want to keep my changes.',
+								'edit-ahead'
+							),
+							checked: reviewed,
+							onChange: setReviewed,
+							__nextHasNoMarginBottom: true,
+						})
+					),
+					viewPending &&
+					dirty &&
+					el(
+						'span',
+						null,
+						__(
+							'Save or undo your current live edits before opening the pending version.',
+							'edit-ahead'
 						)
+					),
+					working &&
+					dirty &&
+					el(
+						'span',
+						null,
+						__(
+							'Save or undo your unsaved edits before returning to the live editor.',
+							'edit-ahead'
+						)
+					),
+					!toolbarTarget && (saveConcept || state?.canPublish) && el(
+						Flex,
+						{ justify: 'flex-start', wrap: true, gap: 2 },
+						saveConcept && !toolbarTarget &&
+						el(
+							Button,
+							{
+								variant: 'secondary',
+								size: 'compact',
+								icon: editorIcon('file'),
+								disabled: cannotStage || !dirty,
+								onClick: () => submit('concept'),
+							},
+							working && !scheduled
+								? __(
+									'Save concept',
+									'edit-ahead'
+								)
+								: actions.concept
+						),
+						!toolbarTarget && state?.canPublish &&
+						(!viewPending || !pending.conflicts.length) &&
+						el(
+							Button,
+							{
+								variant: 'secondary',
+								size: 'compact',
+								icon: editorIcon('calendar'),
+								disabled: viewPending
+									? cannotOpen
+									: cannotStage,
+								onClick: () => openDialog('schedule'),
+							},
+							scheduleTitle
+						),
+						!toolbarTarget && working &&
+						state.canPublish &&
+						el(
+							Button,
+							{
+								variant: 'tertiary',
+								size: 'compact',
+								disabled: cannotStage,
+								onClick: () => openDialog('publish'),
+							},
+							actions.publish
+						)
+					),
+					!toolbarTarget && pending &&
+					el(
+						Flex,
+						{ justify: 'flex-start', wrap: true, gap: 1 },
+						scheduled &&
+						!(working && dirty) &&
+						el(
+							Button,
+							{
+								variant: 'tertiary',
+								size: 'compact',
+								icon: editorIcon('undo'),
+								disabled: cannotOpen,
+								onClick: () => openDialog('unschedule'),
+							},
+							actions.unschedule
+						),
+						!toolbarTarget && pending &&
+						el(
+							Button,
+							{
+								variant: 'tertiary',
+								size: 'compact',
+								isDestructive: true,
+								disabled:
+									blocked || (viewPending && dirty),
+								onClick: () => openDialog('discard'),
+							},
+							actions.discard
+						)
+					)
 				)
 			),
 			dialog === 'schedule' &&
-				el(ScheduleDialog, {
-					title: scheduleTitle,
-					initial: date.date(
-						'Y-m-d\\TH:i',
-						pending?.scheduledAt || new Date(Date.now() + 3600000)
-					),
-					timezone: state.timezone,
-					busy,
-					error,
-					onClose: closeDialog,
-					onSubmit: (when) => submit('schedule', when),
-				}),
-			['publish', 'discard'].includes(dialog) &&
+			el(ScheduleDialog, {
+				title: scheduleTitle,
+				initial: date.date(
+					'Y-m-d\\TH:i',
+					pending?.scheduledAt || new Date(Date.now() + 3600000)
+				),
+				timezone: state.timezone,
+				busy,
+				error,
+				onClose: closeDialog,
+				onSubmit: (when) => submit('schedule', when),
+			}),
+			['publish', 'discard', 'unschedule'].includes(dialog) &&
+			el(
+				Modal,
+				{
+					title: dialog === 'discard' ? __('Discard pending changes?', 'scheduled-content-changes') : dialog === 'unschedule' ? __('Remove schedule?', 'edit-ahead') : actions[dialog],
+					onRequestClose: busy ? undefined : closeDialog,
+					isDismissible: !busy,
+					shouldCloseOnClickOutside: false,
+				},
 				el(
-					Modal,
-					{
-						title: actions[dialog],
-						onRequestClose: busy ? undefined : closeDialog,
-						isDismissible: !busy,
-						shouldCloseOnClickOutside: false,
-					},
+					Flex,
+					{ direction: 'column', align: 'stretch', gap: 4, style: dialog === 'unschedule' ? { width: '480px', maxWidth: '100%' } : undefined },
+					error &&
+					el(
+						Notice,
+						{ status: 'error', isDismissible: false },
+						error
+					),
+					el(
+						'p',
+						null,
+						dialog === 'publish'
+							? __(
+								'These changes will go live immediately.',
+								'edit-ahead'
+							)
+							: dialog === 'unschedule'
+								? __('The changes will no longer be published automatically. They will be saved as a concept, and your live content will stay as it is.', 'edit-ahead')
+								: scheduled
+									? __('The pending changes and their schedule will be permanently deleted. Your live content will stay as it is.', 'edit-ahead')
+									: __('The pending changes will be permanently deleted. Your live content will stay as it is.', 'edit-ahead')
+					),
+					dialog === 'unschedule' && pending?.scheduledAt &&
+					el(
+						'dl',
+						{ style: { margin: 0, padding: '16px', background: '#f6f7f7', display: 'grid', gap: '12px' } },
+						el('div', null,
+							el('dt', { style: { color: '#50575e', marginBottom: '4px' } }, __('Changes go live', 'edit-ahead')),
+							el('dd', { style: { margin: 0, fontWeight: 600 } }, date.dateI18n(date.getSettings().formats.datetime, pending.scheduledAt))
+						),
+						pending.savedAt && el('div', null,
+							el('dt', { style: { color: '#50575e', marginBottom: '4px' } }, __('Schedule last set', 'edit-ahead')),
+							el('dd', { style: { margin: 0 } }, pending.savedBy
+								? sprintf(
+									/* translators: 1: Date and time the schedule was set. 2: Editor name. */
+									__('%1$s by %2$s', 'edit-ahead'),
+									date.dateI18n(date.getSettings().formats.datetime, pending.savedAt),
+									pending.savedBy
+								)
+								: date.dateI18n(date.getSettings().formats.datetime, pending.savedAt))
+						)
+					),
 					el(
 						Flex,
-						{ direction: 'column', align: 'stretch', gap: 4 },
-						error &&
-							el(
-								Notice,
-								{ status: 'error', isDismissible: false },
-								error
-							),
-						el(
-							'p',
-							null,
-							dialog === 'publish'
-								? __(
-										'These changes will go live immediately.',
-										'edit-ahead'
-									)
-								: __(
-										'The pending version and its schedule will be removed.',
-										'edit-ahead'
-									)
-						),
+						{ justify: 'flex-end', gap: 2, wrap: true },
 						el(
 							Button,
 							{
@@ -1079,6 +1240,7 @@
 						)
 					)
 				)
+			)
 		);
 	}
 

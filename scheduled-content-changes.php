@@ -24,8 +24,12 @@ require_once __DIR__ . '/includes/class-fields.php';
 require_once __DIR__ . '/includes/class-changes.php';
 require_once __DIR__ . '/includes/class-controller.php';
 require_once __DIR__ . '/includes/class-editor.php';
+require_once __DIR__ . '/includes/class-preview.php';
 
 add_action( 'rest_api_init', array( Controller::class, 'register' ) );
+add_action( 'rest_api_init', array( Preview::class, 'register' ) );
+add_filter( 'rest_dispatch_request', array( Preview::class, 'dispatch' ), 100, 4 );
+add_filter( 'block_editor_settings_all', array( Preview::class, 'settings' ), 10, 2 );
 add_filter( 'rest_dispatch_request', array( Controller::class, 'lock_live_update' ), 100, 4 );
 add_action( 'enqueue_block_editor_assets', array( Editor::class, 'enqueue' ) );
 add_filter( 'post_row_actions', array( Editor::class, 'add_concept_row_action' ), 10, 2 );
