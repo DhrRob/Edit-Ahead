@@ -41,6 +41,28 @@
 	const { __, _x, sprintf } = wp.i18n;
 	const lock = 'scheduled-content-changes/concept';
 	let conceptToOpen = window.scheduledContentChangesConcept;
+	let previewContext;
+
+	// Core Preview uses the same REST autosave route as background autosaving.
+	// Scope the marker to the active editor, post, and explicit preview operation.
+	apiFetch.use((options, next) => {
+		const context = previewContext;
+		const requestPath = options.path || options.url || '';
+		const base = context?.type === 'page' ? 'pages' : 'posts';
+		if (
+			context?.working.current &&
+			!context.busy.current &&
+			context.registry.select(editor.store).isPreviewingPost() &&
+			options.method?.toUpperCase() === 'POST' &&
+			new URL(requestPath, window.location.origin).pathname.endsWith(
+				'/wp/v2/' + base + '/' + context.id + '/autosaves'
+			)
+		) {
+			const headers = { ...options.headers, 'X-Edit-Ahead-Preview': '1' };
+			return next({ ...options, headers });
+		}
+		return next(options);
+	});
 	const actions = {
 		concept: __('Save as concept', 'edit-ahead'),
 		schedule: __('Schedule changes', 'edit-ahead'),
@@ -388,8 +410,11 @@
 		const [error, setError] = useState('');
 		const [dialog, setDialog] = useState('');
 		const [reviewed, setReviewed] = useState(false);
+		const [loadAttempt, setLoadAttempt] = useState(0);
 		const workingRef = useRef(null);
 		const busyRef = useRef(false);
+		const autosaveSettingsRef = useRef(null);
+		const initializationRef = useRef(null);
 		const path = '/scheduled-content-changes/v1/posts/' + id;
 		const { dirty, saving, modified, locked } = data.useSelect((select) => {
 			const store = select(editor.store);
@@ -408,9 +433,41 @@
 		const noticeStore = registry.dispatch(notices.store);
 		const core = registry.dispatch(coreData.store);
 
+		/**
+		 * Clears only our temporary server preview, then forgets its cached link.
+		 */
+		async function clearPreview() {
+			await apiFetch({ path: path + '/preview', method: 'DELETE' });
+			core.receiveAutosaves(id, []);
+		}
+
+		/**
+		 * Restores timers changed by this editor without replacing others' settings.
+		 */
+		function restoreAutosaveSettings() {
+			const previous = autosaveSettingsRef.current;
+			if (previous) {
+				const current = registry.select(editor.store).getEditorSettings();
+				const restored = {};
+				for (const key of Object.keys(previous)) {
+					if (current[key] === 0) {
+						restored[key] = previous[key];
+					}
+				}
+				controls.updateEditorSettings(restored);
+				autosaveSettingsRef.current = null;
+			}
+		}
+
 		useEffect(() => {
 			let active = true;
-			apiFetch({ path }).then(
+			if (!initializationRef.current) {
+				initializationRef.current = clearPreview().catch((failure) => {
+					initializationRef.current = null;
+					throw failure;
+				});
+			}
+			initializationRef.current.then(() => apiFetch({ path })).then(
 				(response) => {
 					if (active && !workingRef.current && !busyRef.current) {
 						setState(response);
@@ -432,9 +489,11 @@
 			return () => {
 				active = false;
 			};
-		}, [path, modified]);
+		}, [path, modified, loadAttempt]);
 
 		useEffect(() => {
+			const context = { registry, id, type, working: workingRef, busy: busyRef };
+			previewContext = context;
 			hooks.addFilter('editor.preSavePost', lock, (edits, options) => {
 				if (!workingRef.current && !busyRef.current) {
 					return edits;
@@ -444,7 +503,9 @@
 				if (
 					options?.isPreview &&
 					options.isAutosave &&
-					!edits.status &&
+					(!edits.status || edits.status === 'publish') &&
+					registry.select(editor.store).getEditedPostAttribute('status') === 'publish' &&
+					!registry.select(editor.store).isPostLocked() &&
 					!busyRef.current
 				) {
 					return edits;
@@ -459,9 +520,13 @@
 			});
 
 			return () => {
+				if (previewContext === context) {
+					previewContext = undefined;
+				}
 				hooks.removeFilter('editor.preSavePost', lock);
 				controls.unlockPostSaving(lock);
-				controls.unlockPostAutosaving(lock);
+				restoreAutosaveSettings();
+				core.receiveAutosaves(id, []);
 				noticeStore.removeNotice(lock);
 
 				// The Site Editor can reopen this post without reloading the page.
@@ -508,6 +573,22 @@
 					...version?.pending?.changes,
 				};
 				const next = withValues(record, response.fields, values);
+				if (version) {
+					if (!autosaveSettingsRef.current) {
+						const settings = registry.select(editor.store).getEditorSettings();
+						autosaveSettingsRef.current = {
+							autosaveInterval: settings.autosaveInterval,
+							localAutosaveInterval: settings.localAutosaveInterval,
+						};
+					}
+					controls.updateEditorSettings({ autosaveInterval: 0, localAutosaveInterval: 0 });
+					controls.lockPostSaving(lock);
+				} else {
+					restoreAutosaveSettings();
+					controls.unlockPostSaving(lock);
+				}
+				// A clean overlaid concept still needs its own first preview autosave.
+				core.receiveAutosaves(id, []);
 
 				workingRef.current = version;
 				setWorking(version);
@@ -523,14 +604,6 @@
 					false,
 					saved
 				);
-
-				if (version) {
-					controls.lockPostSaving(lock);
-					controls.lockPostAutosaving(lock);
-				} else {
-					controls.unlockPostSaving(lock);
-					controls.unlockPostAutosaving(lock);
-				}
 			},
 			[controls, core, id, registry, type]
 		);
@@ -593,6 +666,9 @@
 		 * @param {string} datetime Site-local datetime for a schedule.
 		 */
 		async function submit(action, datetime = '') {
+			if (busyRef.current || registry.select(editor.store).isSavingPost()) {
+				return;
+			}
 			setError('');
 			setBusy(true);
 			busyRef.current = true;
@@ -619,6 +695,7 @@
 					patch = collect(registry, state, workingRef.current);
 				}
 
+				await clearPreview();
 				const response = await apiFetch({
 					path,
 					method: 'POST',
@@ -686,11 +763,15 @@
 		 * Reloads the current live record before returning to regular editing.
 		 */
 		async function returnToLive() {
+			if (busyRef.current || registry.select(editor.store).isSavingPost()) {
+				return;
+			}
 			setError('');
 			setBusy(true);
 			busyRef.current = true;
 
 			try {
+				await clearPreview();
 				const response = await apiFetch({ path });
 				const base = type === 'page' ? 'pages' : 'posts';
 				const liveRecord = await apiFetch({
@@ -797,9 +878,13 @@
 				);
 			} else if (scheduled) {
 				noticeStore.createSuccessNotice(
-					type === 'page'
-						? __('This page has scheduled changes.', 'edit-ahead')
-						: __('This post has scheduled changes.', 'edit-ahead'),
+					sprintf(
+						/* translators: %s: The scheduled update date and time. */
+						type === 'page'
+							? __('This page has changes scheduled for %s.', 'scheduled-content-changes')
+							: __('This post has changes scheduled for %s.', 'scheduled-content-changes'),
+						date.dateI18n(date.getSettings().formats.datetime, pending.scheduledAt)
+					),
 					{
 						...options,
 						actions: [{
@@ -845,6 +930,7 @@
 			hasConcept,
 			noticeStore,
 			openVersion,
+			pending?.scheduledAt,
 			scheduled,
 			type,
 		]);
@@ -907,12 +993,20 @@
 						el('span', { className: 'dataforms-layouts-panel__field-label dataforms-layouts-panel__field-label--label-position-side' }, title),
 						el('span', { className: 'dataforms-layouts-panel__field-control' }, statusWithAuthor)
 					),
+					working && el('p', null, __(
+						'Preview your changes with WordPress Preview. Choose Save concept to keep them.',
+						'edit-ahead'
+					)),
 					error &&
 					!dialog &&
 					el(
 						Notice,
 						{ status: 'error', isDismissible: false },
-						error
+							error,
+							!state && el(Button, {
+								variant: 'link',
+								onClick: () => { setError(''); setLoadAttempt((attempt) => attempt + 1); },
+							}, __('Retry', 'edit-ahead'))
 					),
 					!state && !error && el(Spinner),
 					pending?.issue &&

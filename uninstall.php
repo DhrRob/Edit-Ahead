@@ -21,6 +21,7 @@ require_once __DIR__ . '/includes/class-changes.php';
 function uninstall_site(): void {
 	wp_unschedule_hook( Changes::HOOK );
 	delete_post_meta_by_key( Changes::META );
+	delete_post_meta_by_key( '_edit_ahead_preview' );
 }
 
 if ( is_multisite() ) {

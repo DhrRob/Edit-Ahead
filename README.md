@@ -31,6 +31,8 @@ You can also open a published item in the block editor, make edits and use **Cha
 
 Scheduled dates use the site's timezone. WP-Cron runs updates when it processes the due event, which may be after the selected time. The original post ID and publication date are retained. If the live and pending versions change the same field differently, the update returns to concept for review. Block content is compared as one field.
 
+Use WordPress **Preview** to check the concept currently open in the editor, including unsaved edits. Preview keeps the live version and any saved concept or schedule unchanged. Choose **Save concept** to keep your work; background autosaving is paused while editing a concept. Previews follow WordPress core's field support, so settings such as a different template or categories may still reflect the live version.
+
 The plugin supports core editorial fields, including title, blocks, excerpt, featured image, slug, author, template, discussion settings, core footnotes, post categories and tags, format and sticky status, and page parent and order where available. Visibility and publication date use WordPress controls. Separate entities, such as synced patterns, use their own save workflow.
 
 Deactivating the plugin returns scheduled updates to concept. Deleting it through WordPress removes its stored concepts and scheduled jobs.
@@ -58,5 +60,7 @@ lando node --check web/app/plugins/scheduled-content-changes/assets/editor.js
 ```
 
 The editor script is maintained directly in `assets/editor.js` and uses WordPress-provided packages. There is no build step in this repository. For release checks, run WordPress Plugin Check and test the installable package on a supported WordPress version. Keep `readme.txt` as the WordPress.org directory readme.
+
+On a development site with the plugin active, run `lando wp eval-file web/app/plugins/scheduled-content-changes/tests/preview.php` from the Bedrock root for isolated preview regression checks. The script creates and removes temporary posts, pages, and a user.
 
 See [Architecture](docs/ARCHITECTURE.md) for storage, scheduling, and the field extension point. See [AGENTS.md](AGENTS.md) for contributor guidance.
