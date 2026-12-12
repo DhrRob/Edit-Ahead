@@ -286,6 +286,12 @@
 	}) {
 		const [day, setDay] = useState(initial.slice(0, 10));
 		const [time, setTime] = useState(initial.slice(11, 16));
+		const [now, setNow] = useState(() => new Date());
+
+		useEffect(() => {
+			const timer = setInterval(() => setNow(new Date()), 1000);
+			return () => clearInterval(timer);
+		}, []);
 
 		return el(
 			Modal,
@@ -323,12 +329,13 @@
 						onChange: setTime,
 						required: true,
 						help: sprintf(
-							/* translators: %s: The site's timezone. */
+							/* translators: 1: Site timezone. 2: Current time in the site timezone. */
 							__(
-								'Site timezone: %s',
+								'Site timezone: %1$s. Current time: %2$s',
 								'edit-ahead'
 							),
-							timezone
+							timezone,
+							date.date('H:i', now)
 						),
 						__nextHasNoMarginBottom: true,
 					}),
