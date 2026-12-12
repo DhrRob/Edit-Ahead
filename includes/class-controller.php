@@ -154,10 +154,21 @@ final class Controller {
 		$version = null;
 
 		if ( $pending ) {
+			$editor_count = 0;
+			if ( ! empty( $pending['saved_at'] ) ) {
+				foreach ( get_users( array( 'fields' => 'ID' ) ) as $user_id ) {
+					if ( user_can( $user_id, 'edit_post', $post->ID ) && ++$editor_count > 1 ) {
+						break;
+					}
+				}
+			}
+			$saved_by = $editor_count > 1 && ! empty( $pending['saved_at'] ) ? get_userdata( $pending['user_id'] ) : false;
 			$version = array(
 				'version'     => $pending['version'],
 				'changes'     => (object) $pending['changes'],
 				'conflicts'   => Changes::conflicts( $pending, $live ),
+				'savedAt'     => ! empty( $pending['saved_at'] ) ? gmdate( DATE_ATOM, $pending['saved_at'] ) : null,
+				'savedBy'     => $saved_by ? $saved_by->display_name : null,
 				'scheduledAt' => $pending['scheduled_at'] ? gmdate( DATE_ATOM, $pending['scheduled_at'] ) : null,
 				'issue'       => $pending['issue'],
 			);

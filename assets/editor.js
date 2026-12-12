@@ -745,11 +745,23 @@
 					/* translators: %s: The scheduled update date and time. */
 					__('Scheduled for %s', 'edit-ahead'),
 					date.dateI18n(
-						date.getSettings().formats.datetimeAbbreviated,
+						date.getSettings().formats.datetime,
 						pending.scheduledAt
 					)
 				)
+			: pending?.savedAt
+			? sprintf(
+					/* translators: %s: The date and time the concept was saved. */
+					__('Concept saved %s', 'edit-ahead'),
+					date.dateI18n(date.getSettings().formats.datetime, pending.savedAt)
+				)
 			: pending && __('Concept saved', 'edit-ahead');
+		const statusWithAuthor = status && !scheduled && !dirty && pending?.savedBy
+			? sprintf(
+					/* translators: 1: Concept status and save time. 2: Editor name. */
+					__('%1$s by %2$s', 'edit-ahead'), status, pending.savedBy
+				)
+			: status;
 		const saveConcept = state && !viewPending && (!scheduled || dirty);
 		const cannotOpen = blocked || dirty;
 		const cannotStage = blocked || !canStage;
@@ -864,6 +876,7 @@
 			el(
 				editor.PluginPostStatusInfo,
 				{ className: 'scheduled-content-changes-settings' },
+				el('style', null, '.components-panel__row.scheduled-content-changes-settings { min-height: 0; }'),
 				el(
 					Flex,
 					{
@@ -872,11 +885,11 @@
 						gap: 2,
 						style: { width: '100%' },
 					},
-					el(
-						Flex,
-						{ gap: 2, wrap: true, justify: 'space-between' },
-						el('strong', null, title),
-						status && el('span', null, status)
+					status && el(
+						'div',
+						{ style: { display: 'flex', alignItems: 'flex-start', gap: '8px', minHeight: '24px' } },
+						el('span', { className: 'dataforms-layouts-panel__field-label dataforms-layouts-panel__field-label--label-position-side' }, title),
+						el('span', { className: 'dataforms-layouts-panel__field-control' }, statusWithAuthor)
 					),
 					error &&
 						!dialog &&
@@ -943,10 +956,10 @@
 								'edit-ahead'
 							)
 						),
-					el(
+					((viewPending && scheduled) || (!toolbarTarget && (saveConcept || state?.canPublish))) && el(
 						Flex,
 						{ justify: 'flex-start', wrap: true, gap: 2 },
-						viewPending &&
+					viewPending && scheduled &&
 							el(
 								Button,
 								{
@@ -1011,7 +1024,7 @@
 								actions.publish
 							)
 					),
-					(pending || working) &&
+					((scheduled && !(working && dirty)) || (!toolbarTarget && pending)) &&
 						el(
 							Flex,
 							{ justify: 'flex-start', wrap: true, gap: 1 },
