@@ -20,11 +20,11 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-require_once __DIR__ . '/includes/class-fields.php';
-require_once __DIR__ . '/includes/class-changes.php';
-require_once __DIR__ . '/includes/class-controller.php';
-require_once __DIR__ . '/includes/class-editor.php';
-require_once __DIR__ . '/includes/class-preview.php';
+require_once __DIR__ . '/includes/domain/class-fields.php';
+require_once __DIR__ . '/includes/domain/class-changes.php';
+require_once __DIR__ . '/includes/rest/class-controller.php';
+require_once __DIR__ . '/includes/editor/class-editor.php';
+require_once __DIR__ . '/includes/editor/class-preview.php';
 
 add_action( 'rest_api_init', array( Controller::class, 'register' ) );
 add_action( 'rest_api_init', array( Preview::class, 'register' ) );

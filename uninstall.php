@@ -11,7 +11,7 @@ if ( ! defined( 'WP_UNINSTALL_PLUGIN' ) ) {
 	exit;
 }
 
-require_once __DIR__ . '/includes/class-changes.php';
+require_once __DIR__ . '/includes/domain/class-changes.php';
 
 /**
  * Removes the plugin's data on the current site.

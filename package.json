@@ -1,0 +1,13 @@
+{
+  "name": "edit-ahead",
+  "private": true,
+  "scripts": {
+    "build": "wp-scripts build src/editor.js --output-path=build",
+    "start": "wp-scripts start src/editor.js --output-path=build",
+    "lint:js": "wp-scripts lint-js src",
+    "test": "node scripts/test.js"
+  },
+  "devDependencies": {
+    "@wordpress/scripts": "^37.3.0"
+  }
+}

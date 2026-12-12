@@ -31,13 +31,13 @@ final class Editor {
 			return;
 		}
 
-		$plugin = dirname( __DIR__ ) . '/scheduled-content-changes.php';
+		$plugin = dirname( __DIR__, 2 ) . '/scheduled-content-changes.php';
 
 		wp_enqueue_script(
 			'scheduled-content-changes',
-			plugins_url( 'assets/editor.js', $plugin ),
+			plugins_url( 'build/editor.js', $plugin ),
 			array( 'wp-api-fetch', 'wp-components', 'wp-core-data', 'wp-data', 'wp-date', 'wp-editor', 'wp-element', 'wp-hooks', 'wp-i18n', 'wp-notices', 'wp-plugins' ),
-			(string) filemtime( dirname( __DIR__ ) . '/assets/editor.js' ),
+			(string) filemtime( dirname( __DIR__, 2 ) . '/build/editor.js' ),
 			true
 		);
 
@@ -115,6 +115,6 @@ final class Editor {
 	 * @since 0.1.0
 	 */
 	public static function print_icons(): void {
-		require dirname( __DIR__ ) . '/assets/editor-icons.svg';
+		require dirname( __DIR__, 2 ) . '/assets/editor-icons.svg';
 	}
 }

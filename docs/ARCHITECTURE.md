@@ -4,11 +4,11 @@
 
 The plugin bootstrap, `scheduled-content-changes.php`, loads the classes and registers the REST, editor, cron, lifecycle, and list-table hooks.
 
-- `includes/class-editor.php` enqueues editor assets, prints the Gutenberg SVG symbols, and adds **New concept** or **Edit concept** to eligible Posts and Pages rows.
-- `assets/editor.js` integrates with the WordPress editor and core data stores. It displays actions in document settings, notices, and dialogs, and keeps concept edits in the editor until the user saves them.
-- `includes/class-controller.php` exposes the pending-version REST resource and coordinates published-post REST updates with the plugin's lock.
-- `includes/class-fields.php` defines supported fields, reads edit-context values, validates changes, and builds the core REST update request.
-- `includes/class-changes.php` stores pending versions, detects conflicts, manages WP-Cron, and applies updates.
+- `includes/editor/class-editor.php` enqueues editor assets, prints the Gutenberg SVG symbols, and adds **New concept** or **Edit concept** to eligible Posts and Pages rows.
+- `src/editor/` integrates with the WordPress editor and core data stores. It displays actions in document settings, notices, and dialogs, and keeps concept edits in the editor until the user saves them.
+- `includes/rest/class-controller.php` exposes the pending-version REST resource and coordinates published-post REST updates with the plugin's lock.
+- `includes/domain/class-fields.php` defines supported fields, reads edit-context values, validates changes, and builds the core REST update request.
+- `includes/domain/class-changes.php` stores pending versions, detects conflicts, manages WP-Cron, and applies updates.
 - `uninstall.php` clears plugin metadata and scheduled hooks on uninstall, including across sites on multisite.
 
 ## Pending versions and editor flow
@@ -17,7 +17,7 @@ Each published post or page can have one pending version stored in protected pos
 
 The editor loads the current live values and pending version from the plugin REST endpoint. When a pending version is opened, its values are overlaid on the editor's record. The plugin locks normal post saving and pauses server and browser autosave timers while that version is being edited. Explicit core Preview autosaves remain allowed. Timer settings are restored when leaving concept mode or unmounting the editor. **New concept** enters the same protected editing mode without storing an empty pending version. Saving or scheduling sends a patch and the live values the editor observed. The server rejects stale version tokens and live values that changed since they were observed.
 
-`includes/class-preview.php` coordinates core autosave requests with the existing per-post database lock. Scoped editor middleware adds `X-Edit-Ahead-Preview: 1` only to explicit concept preview autosaves. These requests retain core REST permissions, require a published editable parent, and reject another user's editing lock. Core controls preview rendering and field support; the pending version and schedule are never saved by Preview.
+`includes/editor/class-preview.php` coordinates core autosave requests with the existing per-post database lock. Scoped editor middleware adds `X-Edit-Ahead-Preview: 1` only to explicit concept preview autosaves. These requests retain core REST permissions, require a published editable parent, and reject another user's editing lock. Core controls preview rendering and field support; the pending version and schedule are never saved by Preview.
 
 Preview revisions carry a private `_edit_ahead_preview` fingerprint of their post fields and revisioned metadata. Only matching revisions are omitted from recovery notices. Authenticated `DELETE /scheduled-content-changes/v1/posts/{id}/preview` removes only the current user's unchanged tagged revision under the same database lock. Initialization, concept saves, publish/discard actions, and return to live perform cleanup before changing editor state; failures preserve the editor contents and can be retried. Ordinary autosaves clear stale preview state before writing and remove the marker. Unmounting clears cached preview links, and the next editor initialization cleans up remaining temporary revisions. Genuine autosaves and revisions changed since tagging are preserved.
 
@@ -43,4 +43,4 @@ Taking an item out of published status pauses its schedule. Deactivation pauses 
 
 The `robmigchels_scheduled_content_changes_fields` filter receives field definitions and the `WP_Post`. Keys are dot-separated paths in the editor and core REST update request. A definition supplies a translated `label`, an edit-context response path in `read`, and a JSON `schema`. Additional fields require an `authorize` callback accepting the post ID and value. An optional `sanitize` callback accepts the value and post ID and returns a normalized value or `WP_Error`.
 
-Register the writable field with WordPress REST before adding the definition. Its normal REST update callback runs when changes are applied. The core definitions and hook DocBlock in `includes/class-fields.php` are the reference for the contract. ACF and Yoast integrations are not bundled.
+Register the writable field with WordPress REST before adding the definition. Its normal REST update callback runs when changes are applied. The core definitions and hook DocBlock in `includes/domain/class-fields.php` are the reference for the contract. ACF and Yoast integrations are not bundled.

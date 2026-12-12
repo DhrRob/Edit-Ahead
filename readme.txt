@@ -58,7 +58,7 @@ The plugin supports core post and page fields such as title, block content, exce
 
 = Can another plugin add fields? =
 
-Yes. Use the `robmigchels_scheduled_content_changes_fields` filter documented in `includes/class-fields.php`. Register the writable post REST field first. Add a field definition keyed by its dot-separated editor attribute path, with a translated `label`, an edit-context REST response path as `read`, a JSON `schema`, and an `authorize` callback. Use `sanitize` for field-specific normalization when needed. WordPress calls the field's normal REST update callback when applying changes.
+Yes. Use the `robmigchels_scheduled_content_changes_fields` filter documented in `includes/domain/class-fields.php`. Register the writable post REST field first. Add a field definition keyed by its dot-separated editor attribute path, with a translated `label`, an edit-context REST response path as `read`, a JSON `schema`, and an `authorize` callback. Use `sanitize` for field-specific normalization when needed. WordPress calls the field's normal REST update callback when applying changes.
 
 = What happens when I deactivate or delete the plugin? =
 
