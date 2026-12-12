@@ -50,17 +50,17 @@
 	};
 
 	/**
-	 * Creates a decorative icon from the bundled Gutenberg SVG symbols.
+	 * Creates a decorative icon from the bundled SVG symbols.
 	 *
 	 * @since 0.1.0
 	 *
-	 * @param {string} name Gutenberg icon slug.
+	 * @param {string} name Icon slug.
 	 * @return {Element} Icon for a WordPress editor control.
 	 */
 	function editorIcon(name) {
 		return el(
 			'svg',
-			{ viewBox: '0 0 24 24', 'aria-hidden': true, focusable: 'false' },
+			{ viewBox: name === 'actions' ? '0 0 640 640' : '0 0 24 24', 'aria-hidden': true, focusable: 'false' },
 			el('use', { href: '#scheduled-content-changes-icon-' + name })
 		);
 	}
@@ -842,7 +842,7 @@
 			toolbarTarget && state && createPortal(
 				el('span', { style: { display: 'inline-flex', alignItems: 'center', gap: '8px' } },
 					el(DropdownMenu, {
-						icon: editorIcon('file'),
+						icon: editorIcon('actions'),
 						label: __('Changes actions', 'scheduled-content-changes'),
 						controls: [
 							...(state.canPublish && (!viewPending || !pending.conflicts.length) ? [{ title: scheduleTitle, onClick: () => openDialog('schedule'), isDisabled: viewPending ? cannotOpen : cannotStage }] : []),
