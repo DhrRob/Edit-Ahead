@@ -111,14 +111,6 @@ final class Preview {
 			return $result;
 		}
 		$post_id = (int) $matches[1];
-		// Ordinary autosaves need coordination only when a temporary preview exists.
-		// Avoid making unrelated editor saves depend on the database lock.
-		if ( '1' !== $request->get_header( 'X-Edit-Ahead-Preview' ) ) {
-			$revision = wp_get_post_autosave( $post_id, get_current_user_id() );
-			if ( ! $revision || ! self::is_preview( $revision ) ) {
-				return $result;
-			}
-		}
 		return Changes::locked(
 			$post_id,
 			static function () use ( $post_id, $request, $handler ) {
@@ -157,6 +149,13 @@ final class Preview {
 					}
 				}
 				return $result;
+			},
+			static function () use ( $post_id, $request, $handler ) {
+				$revision = wp_get_post_autosave( $post_id, get_current_user_id() );
+				if ( '1' === $request->get_header( 'X-Edit-Ahead-Preview' ) || ( $revision && self::is_preview( $revision ) ) ) {
+					return new WP_Error( 'scc_busy', __( 'This post is being saved. Try again in a moment.', 'edit-ahead' ), array( 'status' => 409 ) );
+				}
+				return call_user_func( $handler['callback'], $request );
 			}
 		);
 	}

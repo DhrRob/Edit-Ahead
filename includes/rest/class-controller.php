@@ -259,10 +259,15 @@ final class Controller {
 		}
 
 		$post = get_post( (int) $request['id'] );
-		if ( ! $post || 'publish' !== $post->post_status || ! Changes::get( $post->ID ) ) {
+		if ( ! $post || 'publish' !== $post->post_status ) {
 			return $result;
 		}
 
-		return Changes::locked( $post->ID, static fn () => call_user_func( $handler['callback'], $request ) );
+		$update = static fn () => call_user_func( $handler['callback'], $request );
+		return Changes::locked(
+			$post->ID,
+			$update,
+			static fn () => Changes::get( $post->ID ) ? new WP_Error( 'scc_busy', __( 'This post is being saved. Try again in a moment.', 'edit-ahead' ), array( 'status' => 409 ) ) : $update()
+		);
 	}
 }

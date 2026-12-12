@@ -64,10 +64,11 @@ final class Changes {
 	 * @since 0.1.0
 	 *
 	 * @param int      $post_id  Post ID.
-	 * @param callable $callback Operation performed while holding the lock.
+	 * @param callable      $callback    Operation performed while holding the lock.
+	 * @param callable|null $unavailable Optional fallback if advisory locks are unavailable.
 	 * @return mixed Operation result or a WP_Error.
 	 */
-	public static function locked( int $post_id, callable $callback ): mixed {
+	public static function locked( int $post_id, callable $callback, ?callable $unavailable = null ): mixed {
 		global $wpdb;
 
 		$name = 'spc_' . md5( DB_NAME . ':' . $wpdb->posts . ':' . $post_id );
@@ -79,6 +80,9 @@ final class Changes {
 		// WordPress has no cross-request mutex. The database releases this lock if the connection closes.
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Locks are connection-scoped side effects.
 		$acquired = $wpdb->get_var( $wpdb->prepare( 'SELECT GET_LOCK(%s, 3)', $name ) );
+		if ( null === $acquired && $unavailable ) {
+			return $unavailable();
+		}
 		if ( 1 !== (int) $acquired ) {
 			return new WP_Error( 'scc_busy', __( 'This post is being saved. Try again in a moment.', 'edit-ahead' ), array( 'status' => 409 ) );
 		}
