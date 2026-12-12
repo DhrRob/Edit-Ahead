@@ -176,12 +176,11 @@ final class Changes {
 					'issue'        => '',
 				);
 
-				$saved = self::save( $post_id, $pending, $previous );
-				if ( is_wp_error( $saved ) || 'publish' !== $action ) {
-					return $saved;
+				if ( 'publish' === $action ) {
+					return self::apply( $post, $pending, $previous, true );
 				}
 
-				return self::apply( $post, $pending );
+				return self::save( $post_id, $pending, $previous );
 			}
 		);
 	}
@@ -404,13 +403,18 @@ final class Changes {
 	 *
 	 * @param WP_Post $post    Post being updated.
 	 * @param array   $pending Pending version.
+	 * @param array|null $previous Version to preserve if immediate publication fails.
+	 * @param bool $immediate Whether this is an immediate publication request.
 	 * @return true|WP_Error Application result.
 	 */
-	private static function apply( WP_Post $post, array $pending ): true|WP_Error {
+	private static function apply( WP_Post $post, array $pending, ?array $previous = null, bool $immediate = false ): true|WP_Error {
 		$fields = Fields::definitions( $post );
 		$live   = Fields::read( $post, $fields );
 
 		if ( self::conflicts( $pending, $live ) ) {
+			if ( $immediate ) {
+				return new WP_Error( 'scc_live_changed', __( 'The live version changed. Review the current live values before publishing.', 'scheduled-content-changes' ), array( 'status' => 409 ) );
+			}
 			return self::pause( $post->ID, $pending, 'conflict' );
 		}
 
@@ -421,21 +425,30 @@ final class Changes {
 		);
 
 		if ( ! $changes ) {
-			return self::remove( $post->ID, $pending );
+			return $immediate ? ( $previous ? self::remove( $post->ID, $previous ) : true ) : self::remove( $post->ID, $pending );
 		}
 
 		$prepared = Fields::prepare( $post, $changes, $fields );
 		if ( is_wp_error( $prepared ) ) {
+			if ( $immediate ) {
+				return $prepared;
+			}
 			return self::pause( $post->ID, $pending, 'invalid' );
 		}
 
 		list( $patch, $request ) = $prepared;
 
 		if ( ! self::write_live( $post, $request, $patch, $fields ) ) {
+			if ( $immediate ) {
+				return new WP_Error( 'scc_publish_failed', __( 'The changes could not be published. Your previous draft or schedule has been kept. Try again.', 'scheduled-content-changes' ), array( 'status' => 500 ) );
+			}
 			return self::pause( $post->ID, $pending, 'failed' );
 		}
 
-		wp_clear_scheduled_hook( self::HOOK, array( $post->ID, $pending['version'] ) );
+		$event = $immediate ? $previous : $pending;
+		if ( $event ) {
+			wp_clear_scheduled_hook( self::HOOK, array( $post->ID, $event['version'] ) );
+		}
 
 		return true;
 	}
@@ -478,7 +491,7 @@ final class Changes {
 				}
 			}
 
-			if ( ! delete_post_meta( $post->ID, self::META ) ) {
+			if ( self::get( $post->ID ) && ! delete_post_meta( $post->ID, self::META ) ) {
 				return false;
 			}
 
