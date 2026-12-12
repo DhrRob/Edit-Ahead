@@ -25,17 +25,17 @@ The plugin is authored by [Rob Migchels](https://www.robmigchels.com/) and licen
 
 ## Installation and use
 
-Install and activate the plugin in WordPress. In the Posts or Pages list, choose **New concept** on a published item to begin editing a separate version. Choose **Edit concept** to reopen a saved concept.
+Install and activate the plugin in WordPress. In the Posts or Pages list, choose **Create draft changes** on a published item to begin editing a separate version. Choose **Edit draft changes** to reopen saved draft changes.
 
-You can also open a published item in the block editor, make edits and use **Changes** in the document settings to save a concept or schedule an update. The same controls let you reopen, reschedule, publish, or discard pending changes. Each post or page can have one pending version.
+You can also open a published item in the block editor, make edits and use **Save as draft** or the **Changes** menu in the editor toolbar. When editing draft changes, use **Publish changes now** to publish them immediately. The controls also let you reschedule or discard pending changes. Each post or page can have one pending version.
 
-Scheduled dates use the site's timezone. WP-Cron runs updates when it processes the due event, which may be after the selected time. The original post ID and publication date are retained. If the live and pending versions change the same field differently, the update returns to concept for review. Block content is compared as one field.
+Scheduled dates use the site's timezone. WP-Cron runs updates when it processes the due event, which may be after the selected time. The original post ID and publication date are retained. If the live and pending versions change the same field differently, the update returns to a draft for review. Block content is compared as one field.
 
-Use WordPress **Preview** to check the concept currently open in the editor, including unsaved edits. Preview keeps the live version and any saved concept or schedule unchanged. Choose **Save concept** to keep your work; background autosaving is paused while editing a concept. Previews follow WordPress core's field support, so settings such as a different template or categories may still reflect the live version.
+Use WordPress **Preview** to check the draft changes currently open in the editor, including unsaved edits. Preview keeps the live version and any saved draft changes or schedule unchanged. Choose **Save draft** to keep your work; background autosaving is paused while editing draft changes. Previews follow WordPress core's field support, so settings such as a different template or categories may still reflect the live version.
 
 The plugin supports core editorial fields, including title, blocks, excerpt, featured image, slug, author, template, discussion settings, core footnotes, post categories and tags, format and sticky status, and page parent and order where available. Visibility and publication date use WordPress controls. Separate entities, such as synced patterns, use their own save workflow.
 
-Deactivating the plugin returns scheduled updates to concept. Deleting it through WordPress removes its stored concepts and scheduled jobs.
+Deactivating the plugin returns scheduled updates to a draft. Deleting it through WordPress removes its stored draft changes and scheduled jobs.
 
 ## Known limitations
 
@@ -43,9 +43,9 @@ Deactivating the plugin returns scheduled updates to concept. Deleting it throug
 - Only one pending version is available per post or page. A scheduled version occupies that slot.
 - Block content is compared as a single field. Independent edits to different blocks can therefore require conflict review.
 - ACF, Yoast, other plugin-specific fields, and separate entities such as synced patterns require their own integration or save workflow.
-- New concepts start as unsaved editor work. Leaving the editor before saving relies on the editor's unsaved-changes warning.
+- New draft changes start as unsaved editor work. Leaving the editor before saving relies on the editor's unsaved-changes warning.
 - Times skipped or repeated during a daylight-saving transition are rejected. Choose an unambiguous time.
-- Scheduled updates use the scheduling user's permissions at execution. If access has been removed, the update returns to concept for review.
+- Scheduled updates use the scheduling user's permissions at execution. If access has been removed, the update returns to a draft for review.
 - Database locking and rollback use MySQL or MariaDB advisory locks and transactions. External side effects triggered by save hooks cannot be rolled back by the database transaction.
 
 ## Project structure

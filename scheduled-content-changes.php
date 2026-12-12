@@ -1,7 +1,7 @@
 <?php
 /**
  * Plugin Name: Edit Ahead
- * Description: Save concepts and schedule updates to published posts and pages from the block editor.
+ * Description: Save drafts and schedule updates to published posts and pages from the block editor.
  * Version: 0.1.0
  * Requires at least: 7.2
  * Requires PHP: 8.3
@@ -9,7 +9,7 @@
  * Author URI: https://www.robmigchels.com
  * License: GPL-2.0-or-later
  * License URI: https://www.gnu.org/licenses/old-licenses/gpl-2.0.html
- * Text Domain: edit-ahead
+ * Text Domain: scheduled-content-changes
  *
  * @package EditAhead
  */

@@ -90,7 +90,7 @@ final class Preview {
 	public static function cleanup( int $post_id ): WP_REST_Response|WP_Error {
 		$revision = wp_get_post_autosave( $post_id, get_current_user_id() );
 		if ( $revision && self::is_preview( $revision ) && ! wp_delete_post_revision( $revision->ID ) ) {
-			return new WP_Error( 'edit_ahead_preview_cleanup', __( 'Could not clear the temporary preview. Your edits are still here. Try again.', 'edit-ahead' ), array( 'status' => 500 ) );
+			return new WP_Error( 'edit_ahead_preview_cleanup', __( 'Could not clear the temporary preview. Your edits are still here. Try again.', 'scheduled-content-changes' ), array( 'status' => 500 ) );
 		}
 		return new WP_REST_Response( null, 204 );
 	}
@@ -122,7 +122,7 @@ final class Preview {
 					}
 					require_once ABSPATH . 'wp-admin/includes/post.php';
 					if ( wp_check_post_lock( $post_id ) ) {
-						return new WP_Error( 'edit_ahead_preview_locked', __( 'Another user is editing this post. Try Preview again after they finish.', 'edit-ahead' ), array( 'status' => 409 ) );
+						return new WP_Error( 'edit_ahead_preview_locked', __( 'Another user is editing this post. Try Preview again after they finish.', 'scheduled-content-changes' ), array( 'status' => 409 ) );
 					}
 				} else {
 					$cleanup = self::cleanup( $post_id );

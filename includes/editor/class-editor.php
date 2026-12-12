@@ -41,7 +41,7 @@ final class Editor {
 			true
 		);
 
-		wp_set_script_translations( 'scheduled-content-changes', 'edit-ahead' );
+		wp_set_script_translations( 'scheduled-content-changes', 'scheduled-content-changes' );
 		add_action( 'admin_footer', array( self::class, 'print_icons' ) );
 
 		// WordPress normalizes the editor URL before the plugin's editor component mounts.
@@ -85,12 +85,12 @@ final class Editor {
 			return $actions;
 		}
 
-		$label      = $pending ? __( 'Edit concept', 'edit-ahead' ) : __( 'New concept', 'edit-ahead' );
+		$label      = $pending ? __( 'Edit draft changes', 'scheduled-content-changes' ) : __( 'Create draft changes', 'scheduled-content-changes' );
 		$accessible = $pending
 			/* translators: %s: Post or page title. */
-			? __( 'Edit concept for “%s”', 'edit-ahead' )
+			? __( 'Edit draft changes for “%s”', 'scheduled-content-changes' )
 			/* translators: %s: Post or page title. */
-			: __( 'New concept for “%s”', 'edit-ahead' );
+			: __( 'Create draft changes for “%s”', 'scheduled-content-changes' );
 		$action_key     = $pending ? 'scheduled_content_changes_edit_concept' : 'scheduled_content_changes_new_concept';
 		$mode           = $pending ? 'concept' : 'new-concept';
 		$concept_action = array(

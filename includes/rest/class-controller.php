@@ -106,15 +106,15 @@ final class Controller {
 		$post = get_post( $post_id );
 
 		if ( ! $post || ! in_array( $post->post_type, array( 'post', 'page' ), true ) || 'publish' !== $post->post_status ) {
-			return new WP_Error( 'scc_post_unavailable', __( 'Pending changes are available for published posts and pages.', 'edit-ahead' ), array( 'status' => 404 ) );
+			return new WP_Error( 'scc_post_unavailable', __( 'Pending changes are available for published posts and pages.', 'scheduled-content-changes' ), array( 'status' => 404 ) );
 		}
 
 		if ( ! current_user_can( 'edit_post', $post_id ) ) {
-			return new WP_Error( 'scc_edit_forbidden', __( 'You cannot edit this post.', 'edit-ahead' ), array( 'status' => rest_authorization_required_code() ) );
+			return new WP_Error( 'scc_edit_forbidden', __( 'You cannot edit this post.', 'scheduled-content-changes' ), array( 'status' => rest_authorization_required_code() ) );
 		}
 
 		if ( ! use_block_editor_for_post( $post ) ) {
-			return new WP_Error( 'scc_editor_unavailable', __( 'Open this post in the block editor to manage pending changes.', 'edit-ahead' ), array( 'status' => 400 ) );
+			return new WP_Error( 'scc_editor_unavailable', __( 'Open this post in the block editor to manage pending changes.', 'scheduled-content-changes' ), array( 'status' => 400 ) );
 		}
 
 		return $post;
