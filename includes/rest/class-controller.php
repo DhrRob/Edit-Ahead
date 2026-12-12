@@ -154,15 +154,7 @@ final class Controller {
 		$version = null;
 
 		if ( $pending ) {
-			$editor_count = 0;
-			if ( ! empty( $pending['saved_at'] ) ) {
-				foreach ( get_users( array( 'fields' => 'ID' ) ) as $user_id ) {
-					if ( user_can( $user_id, 'edit_post', $post->ID ) && ++$editor_count > 1 ) {
-						break;
-					}
-				}
-			}
-			$saved_by = $editor_count > 1 && ! empty( $pending['saved_at'] ) ? get_userdata( $pending['user_id'] ) : false;
+			$saved_by = ! empty( $pending['saved_at'] ) && self::has_multiple_page_editors() ? get_userdata( $pending['user_id'] ) : false;
 			$version = array(
 				'version'     => $pending['version'],
 				'changes'     => (object) $pending['changes'],
@@ -193,6 +185,38 @@ final class Controller {
 			200,
 			array( 'Cache-Control' => 'private, no-store' )
 		);
+	}
+
+	/**
+	 * Checks whether at least two site accounts can edit pages.
+	 *
+	 * Query candidates in small batches because role membership can be overridden
+	 * by an individual user's capabilities or a capability filter.
+	 *
+	 * @return bool Whether attribution is useful on this site.
+	 */
+	private static function has_multiple_page_editors(): bool {
+		$count  = 0;
+		$offset = 0;
+		do {
+			$users = get_users(
+				array(
+					'capability'  => 'edit_pages',
+					'fields'      => 'ID',
+					'number'      => 20,
+					'offset'      => $offset,
+					'count_total' => false,
+				)
+			);
+			foreach ( $users as $user_id ) {
+				if ( user_can( $user_id, 'edit_pages' ) && ++$count >= 2 ) {
+					return true;
+				}
+			}
+			$offset += count( $users );
+		} while ( 20 === count( $users ) );
+
+		return false;
 	}
 
 	/**
