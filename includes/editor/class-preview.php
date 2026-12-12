@@ -133,6 +133,9 @@ final class Preview {
 				$before      = wp_get_post_autosave( $post_id, get_current_user_id() );
 				$hash        = $before ? self::fingerprint( $before, false ) : '';
 				$was_preview = $before && self::is_preview( $before );
+				if ( $preview && $before && ! $was_preview ) {
+					return new WP_Error( 'edit_ahead_preview_autosave', __( 'A recovery autosave already exists for this post. Restore or remove it before previewing draft changes.', 'scheduled-content-changes' ), array( 'status' => 409 ) );
+				}
 				$result      = call_user_func( $handler['callback'], $request );
 				if ( ! is_wp_error( $result ) ) {
 					$after = wp_get_post_autosave( $post_id, get_current_user_id() );

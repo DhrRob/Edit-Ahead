@@ -21,6 +21,8 @@ The editor loads the current live values and pending version from the plugin RES
 
 Preview revisions carry a private `_edit_ahead_preview` fingerprint of their post fields and revisioned metadata. Only matching revisions are omitted from recovery notices. Authenticated `DELETE /scheduled-content-changes/v1/posts/{id}/preview` removes only the current user's unchanged tagged revision under the same database lock. Initialization, concept saves, publish/discard actions, and return to live perform cleanup before changing editor state; failures preserve the editor contents and can be retried. Ordinary autosaves clear stale preview state before writing and remove the marker. Unmounting clears cached preview links, and the next editor initialization cleans up remaining temporary revisions. Genuine autosaves and revisions changed since tagging are preserved.
 
+Core stores one autosave per user and post. If a genuine recovery autosave already exists, preview is refused until that recovery work is restored or removed; otherwise creating the preview would overwrite it.
+
 The list-table links carry a one-time editor intent. The server passes the intent to the editor because WordPress normalizes the editor URL during startup. The normal edit permission and block-editor eligibility checks apply.
 
 ## REST and permissions

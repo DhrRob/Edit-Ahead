@@ -69,8 +69,11 @@ class PreviewTest extends \WP_UnitTestCase {
 		$edit_ahead_assert( (bool) get_post( $edit_ahead_revision->ID ), 'Cleanup deleted a genuine autosave.' );
 		$edit_ahead_settings['autosave']['editLink'] = admin_url( 'revision.php?revision=' . $edit_ahead_revision->ID );
 		$edit_ahead_assert( isset( Preview::settings( $edit_ahead_settings, $edit_ahead_context )['autosave'] ), 'Genuine recovery notice was hidden.' );
-		$edit_ahead_request( 'POST', $edit_ahead_route, array( 'content' => 'Genuine autosave' ), true );
-		$edit_ahead_assert( ! get_post_meta( $edit_ahead_revision->ID, Preview::META, true ), 'Identical preview reclassified genuine recovery data.' );
+		$edit_ahead_response = $edit_ahead_request( 'POST', $edit_ahead_route, array( 'content' => 'Different preview' ), true );
+		$edit_ahead_assert( 409 === $edit_ahead_response->get_status(), 'Preview did not protect the genuine autosave.' );
+		$edit_ahead_assert( 'Genuine autosave' === get_post( $edit_ahead_revision->ID )->post_content, 'Preview overwrote the genuine autosave.' );
+		$edit_ahead_assert( ! get_post_meta( $edit_ahead_revision->ID, Preview::META, true ), 'Preview reclassified genuine recovery data.' );
+		wp_delete_post_revision( $edit_ahead_revision->ID );
 
 		$edit_ahead_request( 'POST', $edit_ahead_route, array( 'content' => 'Second concept preview' ), true );
 		$edit_ahead_revision = wp_get_post_autosave( $edit_ahead_id, $edit_ahead_admin );
@@ -82,11 +85,13 @@ class PreviewTest extends \WP_UnitTestCase {
 		);
 		$edit_ahead_request( 'DELETE', $edit_ahead_cleanup );
 		$edit_ahead_assert( (bool) get_post( $edit_ahead_revision->ID ), 'Cleanup deleted a modified revision.' );
+		wp_delete_post_revision( $edit_ahead_revision->ID );
 
 		$edit_ahead_request( 'POST', $edit_ahead_route, array( 'content' => 'Third concept preview' ), true );
 		$edit_ahead_request( 'POST', $edit_ahead_route, array( 'content' => 'Ordinary work after preview' ) );
 		$edit_ahead_revision = wp_get_post_autosave( $edit_ahead_id, $edit_ahead_admin );
 		$edit_ahead_assert( 'Ordinary work after preview' === $edit_ahead_revision->post_content && ! get_post_meta( $edit_ahead_revision->ID, Preview::META, true ), 'Ordinary autosave did not replace preview safely.' );
+		wp_delete_post_revision( $edit_ahead_revision->ID );
 
 		$edit_ahead_schedule = $edit_ahead_request(
 			'POST',
