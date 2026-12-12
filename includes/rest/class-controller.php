@@ -235,7 +235,7 @@ final class Controller {
 		}
 
 		$post = get_post( (int) $request['id'] );
-		if ( ! $post || 'publish' !== $post->post_status ) {
+		if ( ! $post || 'publish' !== $post->post_status || ! Changes::get( $post->ID ) ) {
 			return $result;
 		}
 
