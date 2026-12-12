@@ -2,10 +2,10 @@
 /**
  * Block editor assets.
  *
- * @package ScheduledContentChanges
+ * @package EditAhead
  */
 
-namespace RobMigchels\ScheduledContentChanges;
+namespace RobMigchels\EditAhead;
 
 use WP_Post;
 
@@ -41,7 +41,7 @@ final class Editor {
 			true
 		);
 
-		wp_set_script_translations( 'scheduled-content-changes', 'scheduled-content-changes' );
+		wp_set_script_translations( 'scheduled-content-changes', 'edit-ahead' );
 		add_action( 'admin_footer', array( self::class, 'print_icons' ) );
 
 		// WordPress normalizes the editor URL before the plugin's editor component mounts.
@@ -85,12 +85,12 @@ final class Editor {
 			return $actions;
 		}
 
-		$label      = $pending ? __( 'Edit concept', 'scheduled-content-changes' ) : __( 'New concept', 'scheduled-content-changes' );
+		$label      = $pending ? __( 'Edit concept', 'edit-ahead' ) : __( 'New concept', 'edit-ahead' );
 		$accessible = $pending
 			/* translators: %s: Post or page title. */
-			? __( 'Edit concept for “%s”', 'scheduled-content-changes' )
+			? __( 'Edit concept for “%s”', 'edit-ahead' )
 			/* translators: %s: Post or page title. */
-			: __( 'New concept for “%s”', 'scheduled-content-changes' );
+			: __( 'New concept for “%s”', 'edit-ahead' );
 		$action_key     = $pending ? 'scheduled_content_changes_edit_concept' : 'scheduled_content_changes_new_concept';
 		$mode           = $pending ? 'concept' : 'new-concept';
 		$concept_action = array(
