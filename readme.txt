@@ -42,7 +42,7 @@ Editors can prepare changes within their existing WordPress permissions. Schedul
 
 = When will a scheduled update go live? =
 
-WordPress applies scheduled updates when WP-Cron runs on or after the selected time. The site timezone is shown in the date picker. The original publication date stays the same.
+A notice in the live editor lets you open scheduled changes. Use **Remove schedule** in the Changes actions to stop automatic publication and keep the changes as a concept. WordPress applies scheduled updates when WP-Cron runs on or after the selected time. The site timezone is shown in the date picker. The original publication date stays the same.
 
 = What happens if the live post changes in the meantime? =
 
