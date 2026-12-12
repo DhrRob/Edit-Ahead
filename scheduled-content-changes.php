@@ -9,7 +9,7 @@
  * Author URI: https://www.robmigchels.com
  * License: GPL-2.0-or-later
  * License URI: https://www.gnu.org/licenses/old-licenses/gpl-2.0.html
- * Text Domain: scheduled-content-changes
+ * Text Domain: edit-ahead
  *
  * @package EditAhead
  */

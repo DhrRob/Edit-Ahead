@@ -12,23 +12,23 @@ export function describeIssue( issue ) {
 	const messages = {
 		conflict: __(
 			'Live edits overlap with these changes. Review them before publishing or scheduling again.',
-			'scheduled-content-changes'
+			'edit-ahead'
 		),
 		permission: __(
 			'The person who scheduled these changes can no longer publish them. Ask an editor with publishing access to review them.',
-			'scheduled-content-changes'
+			'edit-ahead'
 		),
 		unpublished: __(
 			'The post was taken offline before the changes could be applied.',
-			'scheduled-content-changes'
+			'edit-ahead'
 		),
 		invalid: __(
 			'A field is no longer valid. Review these changes before scheduling again.',
-			'scheduled-content-changes'
+			'edit-ahead'
 		),
 		failed: __(
 			'WordPress could not apply the changes. Review the changes and try again.',
-			'scheduled-content-changes'
+			'edit-ahead'
 		),
 	};
 

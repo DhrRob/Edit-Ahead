@@ -130,7 +130,7 @@ export function collect( registry, state, working ) {
 		throw new Error(
 			__(
 				'Save or undo edits to unsupported settings or other items before saving these changes.',
-				'scheduled-content-changes'
+				'edit-ahead'
 			)
 		);
 	}
@@ -157,7 +157,7 @@ export function collect( registry, state, working ) {
 		throw new Error(
 			__(
 				'A field in these draft changes is unavailable. Restore the plugin that provides it or discard the pending changes.',
-				'scheduled-content-changes'
+				'edit-ahead'
 			)
 		);
 	}

@@ -131,7 +131,7 @@ export default function ChangesControls( { id, type } ) {
 							failure.message ||
 								__(
 									'Could not load pending changes. Try again.',
-									'scheduled-content-changes'
+									'edit-ahead'
 								)
 						);
 					}
@@ -174,7 +174,7 @@ export default function ChangesControls( { id, type } ) {
 			throw new Error(
 				__(
 					'Use Save draft or Schedule changes to save this version.',
-					'scheduled-content-changes'
+					'edit-ahead'
 				)
 			);
 		} );
@@ -316,7 +316,7 @@ export default function ChangesControls( { id, type } ) {
 					failure.message ||
 					__(
 						'Could not open pending changes. Try again.',
-						'scheduled-content-changes'
+						'edit-ahead'
 					);
 				setError( message );
 				if ( fromNotice ) {
@@ -390,26 +390,14 @@ export default function ChangesControls( { id, type } ) {
 			setDialog( '' );
 
 			const messages = {
-				concept: __(
-					'Draft changes saved.',
-					'scheduled-content-changes'
-				),
-				schedule: __(
-					'Changes scheduled.',
-					'scheduled-content-changes'
-				),
+				concept: __( 'Draft changes saved.', 'edit-ahead' ),
+				schedule: __( 'Changes scheduled.', 'edit-ahead' ),
 				unschedule: __(
 					'Schedule removed. Changes saved as a draft.',
-					'scheduled-content-changes'
+					'edit-ahead'
 				),
-				discard: __(
-					'Pending changes discarded.',
-					'scheduled-content-changes'
-				),
-				publish: __(
-					'Changes published.',
-					'scheduled-content-changes'
-				),
+				discard: __( 'Pending changes discarded.', 'edit-ahead' ),
+				publish: __( 'Changes published.', 'edit-ahead' ),
 			};
 
 			if ( response.pending?.issue ) {
@@ -427,7 +415,7 @@ export default function ChangesControls( { id, type } ) {
 				failure.message ||
 					__(
 						'Could not save your changes. Try again.',
-						'scheduled-content-changes'
+						'edit-ahead'
 					)
 			);
 		} finally {
@@ -470,7 +458,7 @@ export default function ChangesControls( { id, type } ) {
 				failure.message ||
 					__(
 						'Could not open the live version. Try again.',
-						'scheduled-content-changes'
+						'edit-ahead'
 					)
 			);
 		} finally {
@@ -487,7 +475,7 @@ export default function ChangesControls( { id, type } ) {
 	const canStage =
 		( working?.pending || dirty ) && ( ! needsReview || reviewed );
 	const scheduleTitle = pending?.scheduledAt
-		? __( 'Update schedule', 'scheduled-content-changes' )
+		? __( 'Update schedule', 'edit-ahead' )
 		: actions.schedule;
 	const closeDialog = () => {
 		setDialog( '' );
@@ -497,15 +485,15 @@ export default function ChangesControls( { id, type } ) {
 		setError( '' );
 		setDialog( name );
 	};
-	const title = __( 'Changes', 'scheduled-content-changes' );
+	const title = __( 'Changes', 'edit-ahead' );
 	const scheduled = Boolean( pending?.scheduledAt );
 	let status;
 	if ( working && dirty ) {
-		status = __( 'Unsaved changes', 'scheduled-content-changes' );
+		status = __( 'Unsaved changes', 'edit-ahead' );
 	} else if ( scheduled ) {
 		status = sprintf(
 			/* translators: %s: The scheduled update date and time. */
-			__( 'Scheduled for %s', 'scheduled-content-changes' ),
+			__( 'Scheduled for %s', 'edit-ahead' ),
 			date.dateI18n(
 				date.getSettings().formats.datetime,
 				pending.scheduledAt
@@ -514,21 +502,20 @@ export default function ChangesControls( { id, type } ) {
 	} else if ( pending?.savedAt ) {
 		status = sprintf(
 			/* translators: %s: The date and time the concept was saved. */
-			__( 'Draft changes saved %s', 'scheduled-content-changes' ),
+			__( 'Draft changes saved %s', 'edit-ahead' ),
 			date.dateI18n(
 				date.getSettings().formats.datetime,
 				pending.savedAt
 			)
 		);
 	} else {
-		status =
-			pending && __( 'Draft changes saved', 'scheduled-content-changes' );
+		status = pending && __( 'Draft changes saved', 'edit-ahead' );
 	}
 	const statusWithAuthor =
 		status && ! scheduled && ! dirty && pending?.savedBy
 			? sprintf(
 					/* translators: 1: Concept status and save time. 2: Editor name. */
-					__( '%1$s by %2$s', 'scheduled-content-changes' ),
+					__( '%1$s by %2$s', 'edit-ahead' ),
 					status,
 					pending.savedBy
 				)
@@ -546,18 +533,12 @@ export default function ChangesControls( { id, type } ) {
 	useEffect( () => {
 		const options = { id: lock, isDismissible: false };
 		let editingMessage = creatingConcept
-			? __(
-					'You’re creating draft changes.',
-					'scheduled-content-changes'
-				)
-			: __(
-					'You’re editing pending changes.',
-					'scheduled-content-changes'
-				);
+			? __( 'You’re creating draft changes.', 'edit-ahead' )
+			: __( 'You’re editing pending changes.', 'edit-ahead' );
 		if ( dirty ) {
 			editingMessage = __(
 				'Save your draft or undo your unsaved changes before returning to the live editor.',
-				'scheduled-content-changes'
+				'edit-ahead'
 			);
 		}
 
@@ -566,10 +547,7 @@ export default function ChangesControls( { id, type } ) {
 				...options,
 				actions: [
 					{
-						label: __(
-							'Return to live editor',
-							'scheduled-content-changes'
-						),
+						label: __( 'Return to live editor', 'edit-ahead' ),
 						onClick: () => returnToLiveRef.current(),
 						disabled: cannotOpen,
 					},
@@ -586,7 +564,7 @@ export default function ChangesControls( { id, type } ) {
 							/* translators: %s: The scheduled update date and time. */
 							__(
 								'This page has changes scheduled for %s.',
-								'scheduled-content-changes'
+								'edit-ahead'
 							),
 							scheduledTime
 						)
@@ -594,7 +572,7 @@ export default function ChangesControls( { id, type } ) {
 							/* translators: %s: The scheduled update date and time. */
 							__(
 								'This post has changes scheduled for %s.',
-								'scheduled-content-changes'
+								'edit-ahead'
 							),
 							scheduledTime
 						);
@@ -602,10 +580,7 @@ export default function ChangesControls( { id, type } ) {
 				...options,
 				actions: [
 					{
-						label: __(
-							'Edit scheduled changes',
-							'scheduled-content-changes'
-						),
+						label: __( 'Edit scheduled changes', 'edit-ahead' ),
 						onClick: () => openVersion( true ),
 						disabled: cannotOpen,
 					},
@@ -614,22 +589,13 @@ export default function ChangesControls( { id, type } ) {
 		} else if ( hasConcept ) {
 			noticeStore.createInfoNotice(
 				type === 'page'
-					? __(
-							'This page has draft changes.',
-							'scheduled-content-changes'
-						)
-					: __(
-							'This post has draft changes.',
-							'scheduled-content-changes'
-						),
+					? __( 'This page has draft changes.', 'edit-ahead' )
+					: __( 'This post has draft changes.', 'edit-ahead' ),
 				{
 					...options,
 					actions: [
 						{
-							label: __(
-								'Edit draft changes',
-								'scheduled-content-changes'
-							),
+							label: __( 'Edit draft changes', 'edit-ahead' ),
 							onClick: () => openVersion( true ),
 							disabled: conceptActionDisabled,
 						},
@@ -677,32 +643,26 @@ export default function ChangesControls( { id, type } ) {
 	let confirmationTitle = actions[ dialog ];
 	let confirmationMessage;
 	if ( dialog === 'discard' ) {
-		confirmationTitle = __(
-			'Discard pending changes?',
-			'scheduled-content-changes'
-		);
+		confirmationTitle = __( 'Discard pending changes?', 'edit-ahead' );
 		confirmationMessage = scheduled
 			? __(
 					'The pending changes and their schedule will be permanently deleted. Your live content will stay as it is.',
-					'scheduled-content-changes'
+					'edit-ahead'
 				)
 			: __(
 					'The pending changes will be permanently deleted. Your live content will stay as it is.',
-					'scheduled-content-changes'
+					'edit-ahead'
 				);
 	} else if ( dialog === 'unschedule' ) {
-		confirmationTitle = __(
-			'Remove schedule?',
-			'scheduled-content-changes'
-		);
+		confirmationTitle = __( 'Remove schedule?', 'edit-ahead' );
 		confirmationMessage = __(
 			'The changes will no longer be published automatically. They will be saved as a draft, and your live content will stay as it is.',
-			'scheduled-content-changes'
+			'edit-ahead'
 		);
 	} else if ( dialog === 'publish' ) {
 		confirmationMessage = __(
 			'These changes will go live immediately.',
-			'scheduled-content-changes'
+			'edit-ahead'
 		);
 	}
 
@@ -731,12 +691,9 @@ export default function ChangesControls( { id, type } ) {
 					},
 					el( DropdownMenu, {
 						icon: null,
-						text: __( 'Changes', 'scheduled-content-changes' ),
+						text: __( 'Changes', 'edit-ahead' ),
 						toggleProps: { variant: 'tertiary', size: 'compact' },
-						label: __(
-							'Changes actions',
-							'scheduled-content-changes'
-						),
+						label: __( 'Changes actions', 'edit-ahead' ),
 						controls: [
 							...( state.canPublish &&
 							( ! viewPending || ! pending.conflicts.length )
@@ -767,8 +724,7 @@ export default function ChangesControls( { id, type } ) {
 											title: actions.discard,
 											onClick: () =>
 												openDialog( 'discard' ),
-											isDisabled:
-												blocked || dirty,
+											isDisabled: blocked || dirty,
 										},
 									]
 								: [] ),
@@ -796,10 +752,7 @@ export default function ChangesControls( { id, type } ) {
 								onClick: () => submit( 'concept' ),
 							},
 							working && ! scheduled
-								? __(
-										'Save draft',
-										'scheduled-content-changes'
-									)
+								? __( 'Save draft', 'edit-ahead' )
 								: actions.concept
 						)
 				),
@@ -850,7 +803,7 @@ export default function ChangesControls( { id, type } ) {
 						null,
 						__(
 							'Use Preview to see your changes. Select Save draft to keep them.',
-							'scheduled-content-changes'
+							'edit-ahead'
 						)
 					),
 				error &&
@@ -871,7 +824,7 @@ export default function ChangesControls( { id, type } ) {
 										);
 									},
 								},
-								__( 'Retry', 'scheduled-content-changes' )
+								__( 'Retry', 'edit-ahead' )
 							)
 					),
 				! state && ! error && el( Spinner ),
@@ -892,7 +845,7 @@ export default function ChangesControls( { id, type } ) {
 								/* translators: %s: A comma-separated list of conflicting field labels. */
 								__(
 									'Also edited on the live version: %s.',
-									'scheduled-content-changes'
+									'edit-ahead'
 								),
 								pending.conflicts
 									.map(
@@ -905,7 +858,7 @@ export default function ChangesControls( { id, type } ) {
 						el( CheckboxControl, {
 							label: __(
 								'I reviewed the live version and want to keep my changes.',
-								'scheduled-content-changes'
+								'edit-ahead'
 							),
 							checked: reviewed,
 							onChange: setReviewed,
@@ -919,7 +872,7 @@ export default function ChangesControls( { id, type } ) {
 						null,
 						__(
 							'Save or undo your current live edits before opening the pending version.',
-							'scheduled-content-changes'
+							'edit-ahead'
 						)
 					),
 				! toolbarTarget &&
@@ -939,10 +892,7 @@ export default function ChangesControls( { id, type } ) {
 									onClick: () => submit( 'concept' ),
 								},
 								working && ! scheduled
-									? __(
-											'Save draft',
-											'scheduled-content-changes'
-										)
+									? __( 'Save draft', 'edit-ahead' )
 									: actions.concept
 							),
 						! toolbarTarget &&
@@ -1001,8 +951,7 @@ export default function ChangesControls( { id, type } ) {
 									variant: 'tertiary',
 									size: 'compact',
 									isDestructive: true,
-									disabled:
-										blocked || dirty,
+									disabled: blocked || dirty,
 									onClick: () => openDialog( 'discard' ),
 								},
 								actions.discard
@@ -1075,10 +1024,7 @@ export default function ChangesControls( { id, type } ) {
 											marginBottom: '4px',
 										},
 									},
-									__(
-										'Changes go live',
-										'scheduled-content-changes'
-									)
+									__( 'Changes go live', 'edit-ahead' )
 								),
 								el(
 									'dd',
@@ -1101,10 +1047,7 @@ export default function ChangesControls( { id, type } ) {
 												marginBottom: '4px',
 											},
 										},
-										__(
-											'Schedule last set',
-											'scheduled-content-changes'
-										)
+										__( 'Schedule last set', 'edit-ahead' )
 									),
 									el(
 										'dd',
@@ -1114,7 +1057,7 @@ export default function ChangesControls( { id, type } ) {
 													/* translators: 1: Date and time the schedule was set. 2: Editor name. */
 													__(
 														'%1$s by %2$s',
-														'scheduled-content-changes'
+														'edit-ahead'
 													),
 													date.dateI18n(
 														date.getSettings()
@@ -1141,7 +1084,7 @@ export default function ChangesControls( { id, type } ) {
 								disabled: busy,
 								onClick: closeDialog,
 							},
-							__( 'Cancel', 'scheduled-content-changes' )
+							__( 'Cancel', 'edit-ahead' )
 						),
 						el(
 							Button,

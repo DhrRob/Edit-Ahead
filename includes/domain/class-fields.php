@@ -29,29 +29,29 @@ final class Fields {
 	 */
 	public static function definitions( WP_Post $post ): array {
 		$labels = array(
-			'title'          => __( 'Title', 'scheduled-content-changes' ),
-			'content'        => __( 'Content', 'scheduled-content-changes' ),
-			'excerpt'        => __( 'Excerpt', 'scheduled-content-changes' ),
-			'featured_media' => __( 'Featured image', 'scheduled-content-changes' ),
-			'slug'           => __( 'Slug', 'scheduled-content-changes' ),
-			'author'         => __( 'Author', 'scheduled-content-changes' ),
-			'template'       => __( 'Template', 'scheduled-content-changes' ),
-			'comment_status' => __( 'Comments', 'scheduled-content-changes' ),
-			'ping_status'    => __( 'Pingbacks', 'scheduled-content-changes' ),
-			'meta.footnotes' => __( 'Footnotes', 'scheduled-content-changes' ),
+			'title'          => __( 'Title', 'edit-ahead' ),
+			'content'        => __( 'Content', 'edit-ahead' ),
+			'excerpt'        => __( 'Excerpt', 'edit-ahead' ),
+			'featured_media' => __( 'Featured image', 'edit-ahead' ),
+			'slug'           => __( 'Slug', 'edit-ahead' ),
+			'author'         => __( 'Author', 'edit-ahead' ),
+			'template'       => __( 'Template', 'edit-ahead' ),
+			'comment_status' => __( 'Comments', 'edit-ahead' ),
+			'ping_status'    => __( 'Pingbacks', 'edit-ahead' ),
+			'meta.footnotes' => __( 'Footnotes', 'edit-ahead' ),
 		);
 
 		if ( 'post' === $post->post_type ) {
 			$labels += array(
-				'categories' => __( 'Categories', 'scheduled-content-changes' ),
-				'tags'       => __( 'Tags', 'scheduled-content-changes' ),
-				'format'     => __( 'Post format', 'scheduled-content-changes' ),
-				'sticky'     => __( 'Sticky post', 'scheduled-content-changes' ),
+				'categories' => __( 'Categories', 'edit-ahead' ),
+				'tags'       => __( 'Tags', 'edit-ahead' ),
+				'format'     => __( 'Post format', 'edit-ahead' ),
+				'sticky'     => __( 'Sticky post', 'edit-ahead' ),
 			);
 		} else {
 			$labels += array(
-				'parent'     => __( 'Parent page', 'scheduled-content-changes' ),
-				'menu_order' => __( 'Order', 'scheduled-content-changes' ),
+				'parent'     => __( 'Parent page', 'edit-ahead' ),
+				'menu_order' => __( 'Order', 'edit-ahead' ),
 			);
 		}
 
@@ -201,11 +201,11 @@ final class Fields {
 			}
 
 			if ( isset( $field['authorize'] ) && ! call_user_func( $field['authorize'], $post->ID, $value ) ) {
-				return new WP_Error( 'scc_field_forbidden', __( 'You cannot change one of these fields.', 'scheduled-content-changes' ), array( 'status' => 403 ) );
+				return new WP_Error( 'scc_field_forbidden', __( 'You cannot change one of these fields.', 'edit-ahead' ), array( 'status' => 403 ) );
 			}
 
 			if ( 'meta.' === substr( $key, 0, 5 ) && ! current_user_can( 'edit_post_meta', $post->ID, substr( $key, 5 ) ) ) {
-				return new WP_Error( 'scc_meta_forbidden', __( 'You cannot change this custom field.', 'scheduled-content-changes' ), array( 'status' => 403 ) );
+				return new WP_Error( 'scc_meta_forbidden', __( 'You cannot change this custom field.', 'edit-ahead' ), array( 'status' => 403 ) );
 			}
 
 			$value = self::sanitize( $post, $key, $value, $field );
@@ -328,7 +328,7 @@ final class Fields {
 			'scc_invalid_field',
 			sprintf(
 				/* translators: %s: The field key. */
-				__( 'The value for “%s” cannot be saved with these changes.', 'scheduled-content-changes' ),
+				__( 'The value for “%s” cannot be saved with these changes.', 'edit-ahead' ),
 				$key
 			),
 			array( 'status' => 400 )

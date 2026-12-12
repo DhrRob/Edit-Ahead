@@ -30,11 +30,11 @@ apiFetch.use( ( options, next ) => {
 	return next( options );
 } );
 export const actions = {
-	concept: __( 'Save as draft', 'scheduled-content-changes' ),
-	schedule: __( 'Schedule changes', 'scheduled-content-changes' ),
-	unschedule: __( 'Remove schedule', 'scheduled-content-changes' ),
-	publish: __( 'Publish changes now', 'scheduled-content-changes' ),
-	discard: __( 'Discard pending changes', 'scheduled-content-changes' ),
+	concept: __( 'Save as draft', 'edit-ahead' ),
+	schedule: __( 'Schedule changes', 'edit-ahead' ),
+	unschedule: __( 'Remove schedule', 'edit-ahead' ),
+	publish: __( 'Publish changes now', 'edit-ahead' ),
+	discard: __( 'Discard pending changes', 'edit-ahead' ),
 };
 
 /**

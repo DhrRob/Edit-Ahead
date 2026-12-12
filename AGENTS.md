@@ -7,7 +7,7 @@ Scheduled Content Changes is a WordPress plugin for the block editor. It manages
 ## Working in this repository
 
 - Keep changes focused and readable. Follow WordPress Coding Standards and the WordPress PHP and JavaScript inline documentation standards.
-- Use the existing namespace, REST controller, field definitions, and editor state handling. Translate user-facing text with the `scheduled-content-changes` text domain.
+- Use the existing namespace, REST controller, field definitions, and editor state handling. Translate user-facing text with the `edit-ahead` text domain.
 - Preserve the live post while creating or editing a concept. Respect capabilities and field validation on every write.
 - Changes to scheduling must account for stale versions, retries, concurrent requests, field conflicts, site timezones, WP-Cron, and post status transitions. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 - Keep `readme.txt` aligned with user-visible behavior and WordPress.org metadata. The SVG symbols in `assets/editor-icons.svg` come from the Gutenberg icon library and retain their upstream attribution.

@@ -69,7 +69,7 @@ export default function ScheduleDialog( {
 					onChange: ( next ) => next && setDay( next.slice( 0, 10 ) ),
 				} ),
 				el( TextControl, {
-					label: __( 'Time', 'scheduled-content-changes' ),
+					label: __( 'Time', 'edit-ahead' ),
 					type: 'time',
 					value: time,
 					onChange: setTime,
@@ -78,7 +78,7 @@ export default function ScheduleDialog( {
 						/* translators: 1: Site timezone. 2: Current time in the site timezone. */
 						__(
 							'Site timezone: %1$s. Current time: %2$s',
-							'scheduled-content-changes'
+							'edit-ahead'
 						),
 						timezone,
 						date.date( 'H:i', now )
@@ -95,7 +95,7 @@ export default function ScheduleDialog( {
 							disabled: busy,
 							onClick: onClose,
 						},
-						__( 'Cancel', 'scheduled-content-changes' )
+						__( 'Cancel', 'edit-ahead' )
 					),
 					el(
 						Button,
