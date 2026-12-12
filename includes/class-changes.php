@@ -2,10 +2,10 @@
 /**
  * Pending change storage and scheduling.
  *
- * @package ScheduledContentChanges
+ * @package EditAhead
  */
 
-namespace RobMigchels\ScheduledContentChanges;
+namespace RobMigchels\EditAhead;
 
 use DateTimeImmutable;
 use DateTimeZone;
@@ -80,7 +80,7 @@ final class Changes {
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Locks are connection-scoped side effects.
 		$acquired = $wpdb->get_var( $wpdb->prepare( 'SELECT GET_LOCK(%s, 3)', $name ) );
 		if ( 1 !== (int) $acquired ) {
-			return new WP_Error( 'scc_busy', __( 'This post is being saved. Try again in a moment.', 'scheduled-content-changes' ), array( 'status' => 409 ) );
+			return new WP_Error( 'scc_busy', __( 'This post is being saved. Try again in a moment.', 'edit-ahead' ), array( 'status' => 409 ) );
 		}
 
 		self::$locks[ $name ] = true;
@@ -138,7 +138,7 @@ final class Changes {
 
 				$previous = self::get( $post_id );
 				if ( ( $previous['version'] ?? '' ) !== $request['version'] ) {
-					return new WP_Error( 'scc_stale', __( 'Someone changed the pending version. Reopen it before trying again.', 'scheduled-content-changes' ), array( 'status' => 409 ) );
+					return new WP_Error( 'scc_stale', __( 'Someone changed the pending version. Reopen it before trying again.', 'edit-ahead' ), array( 'status' => 409 ) );
 				}
 
 				$action = $request['action'];
@@ -153,7 +153,7 @@ final class Changes {
 				}
 
 				if ( in_array( $action, array( 'schedule', 'publish' ), true ) && ! Controller::can_publish( $post ) ) {
-					return new WP_Error( 'scc_publish_forbidden', __( 'You cannot publish changes to this post.', 'scheduled-content-changes' ), array( 'status' => 403 ) );
+					return new WP_Error( 'scc_publish_forbidden', __( 'You cannot publish changes to this post.', 'edit-ahead' ), array( 'status' => 403 ) );
 				}
 
 				$fields = Fields::definitions( $post );
@@ -220,14 +220,14 @@ final class Changes {
 				Fields::comparable( $key, $seen[ $key ] ) !== $live[ $key ] ||
 				( in_array( $key, $conflicts, true ) && ! $request['reviewed'] )
 			) {
-				return new WP_Error( 'scc_live_changed', __( 'The live version changed. Review the current live values before saving these changes.', 'scheduled-content-changes' ), array( 'status' => 409 ) );
+				return new WP_Error( 'scc_live_changed', __( 'The live version changed. Review the current live values before saving these changes.', 'edit-ahead' ), array( 'status' => 409 ) );
 			}
 
 			$base[ $key ] = $live[ $key ];
 		}
 
 		if ( ! $changes ) {
-			return new WP_Error( 'scc_no_changes', __( 'Make a change to the post before saving a concept or scheduling an update.', 'scheduled-content-changes' ), array( 'status' => 400 ) );
+			return new WP_Error( 'scc_no_changes', __( 'Make a change to the post before saving a concept or scheduling an update.', 'edit-ahead' ), array( 'status' => 400 ) );
 		}
 
 		return array(
@@ -249,7 +249,7 @@ final class Changes {
 		$wall   = DateTimeImmutable::createFromFormat( '!' . $format, $wall_time, new DateTimeZone( 'UTC' ) );
 
 		if ( ! $wall || $wall_time !== $wall->format( $format ) ) {
-			return new WP_Error( 'scc_invalid_date', __( 'Choose a valid date and time.', 'scheduled-content-changes' ), array( 'status' => 400 ) );
+			return new WP_Error( 'scc_invalid_date', __( 'Choose a valid date and time.', 'edit-ahead' ), array( 'status' => 400 ) );
 		}
 
 		$timezone = wp_timezone();
@@ -270,11 +270,11 @@ final class Changes {
 		}
 
 		if ( 1 !== count( $matches ) ) {
-			return new WP_Error( 'scc_ambiguous_date', __( 'This time occurs twice or is skipped in the site timezone. Choose another time.', 'scheduled-content-changes' ), array( 'status' => 400 ) );
+			return new WP_Error( 'scc_ambiguous_date', __( 'This time occurs twice or is skipped in the site timezone. Choose another time.', 'edit-ahead' ), array( 'status' => 400 ) );
 		}
 
 		if ( $matches[0] <= time() ) {
-			return new WP_Error( 'scc_past_date', __( 'Choose a date and time in the future.', 'scheduled-content-changes' ), array( 'status' => 400 ) );
+			return new WP_Error( 'scc_past_date', __( 'Choose a date and time in the future.', 'edit-ahead' ), array( 'status' => 400 ) );
 		}
 
 		return $matches[0];
@@ -295,7 +295,7 @@ final class Changes {
 		if ( $pending['scheduled_at'] ) {
 			$scheduled = wp_schedule_single_event( $pending['scheduled_at'], self::HOOK, $args, true );
 			if ( is_wp_error( $scheduled ) || ! $scheduled ) {
-				return new WP_Error( 'scc_schedule_failed', __( 'WordPress could not schedule the changes. Try again.', 'scheduled-content-changes' ), array( 'status' => 500 ) );
+				return new WP_Error( 'scc_schedule_failed', __( 'WordPress could not schedule the changes. Try again.', 'edit-ahead' ), array( 'status' => 500 ) );
 			}
 		}
 
@@ -602,6 +602,6 @@ final class Changes {
 	 * @return WP_Error Storage error.
 	 */
 	private static function storage_error(): WP_Error {
-		return new WP_Error( 'scc_storage_failed', __( 'WordPress could not save the pending changes. Try again.', 'scheduled-content-changes' ), array( 'status' => 500 ) );
+		return new WP_Error( 'scc_storage_failed', __( 'WordPress could not save the pending changes. Try again.', 'edit-ahead' ), array( 'status' => 500 ) );
 	}
 }

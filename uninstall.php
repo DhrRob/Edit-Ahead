@@ -2,10 +2,10 @@
 /**
  * Removes pending content and scheduled jobs when the plugin is deleted.
  *
- * @package ScheduledContentChanges
+ * @package EditAhead
  */
 
-namespace RobMigchels\ScheduledContentChanges;
+namespace RobMigchels\EditAhead;
 
 if ( ! defined( 'WP_UNINSTALL_PLUGIN' ) ) {
 	exit;

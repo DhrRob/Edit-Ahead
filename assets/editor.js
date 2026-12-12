@@ -1,7 +1,7 @@
 /**
- * Scheduled Content Changes controls for the post and page block editor.
+ * Edit Ahead controls for the post and page block editor.
  *
- * @package ScheduledContentChanges
+ * @package EditAhead
  */
 
 (function (wp) {
@@ -42,11 +42,11 @@
 	const lock = 'scheduled-content-changes/concept';
 	let conceptToOpen = window.scheduledContentChangesConcept;
 	const actions = {
-		concept: __('Save as concept', 'scheduled-content-changes'),
-		schedule: __('Schedule changes', 'scheduled-content-changes'),
-		unschedule: __('Return to concept', 'scheduled-content-changes'),
-		publish: __('Publish changes now', 'scheduled-content-changes'),
-		discard: __('Discard pending changes', 'scheduled-content-changes'),
+		concept: __('Save as concept', 'edit-ahead'),
+		schedule: __('Schedule changes', 'edit-ahead'),
+		unschedule: __('Return to concept', 'edit-ahead'),
+		publish: __('Publish changes now', 'edit-ahead'),
+		discard: __('Discard pending changes', 'edit-ahead'),
 	};
 
 	/**
@@ -192,7 +192,7 @@
 			throw new Error(
 				__(
 					'Save or undo edits to unsupported settings or other items before saving these changes.',
-					'scheduled-content-changes'
+					'edit-ahead'
 				)
 			);
 		}
@@ -217,7 +217,7 @@
 			throw new Error(
 				__(
 					'A field in this concept is unavailable. Restore its integration or discard the pending changes.',
-					'scheduled-content-changes'
+					'edit-ahead'
 				)
 			);
 		}
@@ -237,23 +237,23 @@
 		const messages = {
 			conflict: __(
 				'Live edits overlap with these changes. Review them before publishing or scheduling again.',
-				'scheduled-content-changes'
+				'edit-ahead'
 			),
 			permission: __(
 				'The person who scheduled these changes can no longer publish them. Ask an editor with publishing access to review them.',
-				'scheduled-content-changes'
+				'edit-ahead'
 			),
 			unpublished: __(
 				'The post was taken offline before the changes could be applied.',
-				'scheduled-content-changes'
+				'edit-ahead'
 			),
 			invalid: __(
 				'A field is no longer valid. Review these changes before scheduling again.',
-				'scheduled-content-changes'
+				'edit-ahead'
 			),
 			failed: __(
 				'WordPress could not apply the changes. Review the concept and try again.',
-				'scheduled-content-changes'
+				'edit-ahead'
 			),
 		};
 
@@ -317,7 +317,7 @@
 						onChange: (next) => next && setDay(next.slice(0, 10)),
 					}),
 					el(TextControl, {
-						label: __('Time', 'scheduled-content-changes'),
+						label: __('Time', 'edit-ahead'),
 						type: 'time',
 						value: time,
 						onChange: setTime,
@@ -326,7 +326,7 @@
 							/* translators: %s: The site's timezone. */
 							__(
 								'Site timezone: %s',
-								'scheduled-content-changes'
+								'edit-ahead'
 							),
 							timezone
 						),
@@ -415,7 +415,7 @@
 							failure.message ||
 								__(
 									'Could not load pending changes.',
-									'scheduled-content-changes'
+									'edit-ahead'
 								)
 						);
 					}
@@ -446,7 +446,7 @@
 				throw new Error(
 					__(
 						'Use Changes in the document settings to save this version.',
-						'scheduled-content-changes'
+						'edit-ahead'
 					)
 				);
 			});
@@ -563,7 +563,7 @@
 						failure.message ||
 						__(
 							'Could not open pending changes.',
-							'scheduled-content-changes'
+							'edit-ahead'
 						);
 					setError(message);
 					if (fromNotice) {
@@ -632,22 +632,22 @@
 				setDialog('');
 
 				const messages = {
-					concept: __('Concept saved.', 'scheduled-content-changes'),
+					concept: __('Concept saved.', 'edit-ahead'),
 					schedule: __(
 						'Changes scheduled.',
-						'scheduled-content-changes'
+						'edit-ahead'
 					),
 					unschedule: __(
 						'Changes returned to concept.',
-						'scheduled-content-changes'
+						'edit-ahead'
 					),
 					discard: __(
 						'Pending changes discarded.',
-						'scheduled-content-changes'
+						'edit-ahead'
 					),
 					publish: __(
 						'Changes published.',
-						'scheduled-content-changes'
+						'edit-ahead'
 					),
 				};
 
@@ -666,7 +666,7 @@
 					failure.message ||
 						__(
 							'Could not save your changes.',
-							'scheduled-content-changes'
+							'edit-ahead'
 						)
 				);
 			} finally {
@@ -702,7 +702,7 @@
 					failure.message ||
 						__(
 							'Could not open the live version.',
-							'scheduled-content-changes'
+							'edit-ahead'
 						)
 				);
 			} finally {
@@ -719,7 +719,7 @@
 		const canStage =
 			(working?.pending || dirty) && (!needsReview || reviewed);
 		const scheduleTitle = pending?.scheduledAt
-			? __('Update schedule', 'scheduled-content-changes')
+			? __('Update schedule', 'edit-ahead')
 			: actions.schedule;
 		const closeDialog = () => {
 			setDialog('');
@@ -729,20 +729,20 @@
 			setError('');
 			setDialog(name);
 		};
-		const title = __('Changes', 'scheduled-content-changes');
+		const title = __('Changes', 'edit-ahead');
 		const scheduled = Boolean(pending?.scheduledAt);
 		const status = working && dirty
 			? __('Unsaved changes', 'scheduled-content-changes')
 			: scheduled
 			? sprintf(
 					/* translators: %s: The scheduled update date and time. */
-					__('Scheduled for %s', 'scheduled-content-changes'),
+					__('Scheduled for %s', 'edit-ahead'),
 					date.dateI18n(
 						date.getSettings().formats.datetimeAbbreviated,
 						pending.scheduledAt
 					)
 				)
-			: pending && __('Concept saved', 'scheduled-content-changes');
+			: pending && __('Concept saved', 'edit-ahead');
 		const saveConcept = state && !viewPending && (!scheduled || dirty);
 		const cannotOpen = blocked || dirty;
 		const cannotStage = blocked || !canStage;
@@ -761,11 +761,11 @@
 					creatingConcept
 						? __(
 								'You’re creating a concept.',
-								'scheduled-content-changes'
+								'edit-ahead'
 							)
 						: __(
 								'You’re editing pending changes.',
-								'scheduled-content-changes'
+								'edit-ahead'
 							),
 					{
 						...options,
@@ -781,11 +781,11 @@
 					type === 'page'
 						? __(
 								'This page has a saved concept.',
-								'scheduled-content-changes'
+								'edit-ahead'
 							)
 						: __(
 								'This post has a saved concept.',
-								'scheduled-content-changes'
+								'edit-ahead'
 							),
 					{
 						...options,
@@ -793,7 +793,7 @@
 							{
 								label: __(
 									'Edit concept',
-									'scheduled-content-changes'
+									'edit-ahead'
 								),
 								onClick: () => openVersion(true),
 								disabled: conceptActionDisabled,
@@ -896,7 +896,7 @@
 									/* translators: %s: A comma-separated list of conflicting field labels. */
 									__(
 										'Also edited on the live version: %s.',
-										'scheduled-content-changes'
+										'edit-ahead'
 									),
 									pending.conflicts
 										.map(
@@ -909,7 +909,7 @@
 							el(CheckboxControl, {
 								label: __(
 									'I reviewed the live version and want to keep my changes.',
-									'scheduled-content-changes'
+									'edit-ahead'
 								),
 								checked: reviewed,
 								onChange: setReviewed,
@@ -923,7 +923,7 @@
 							null,
 							__(
 								'Save or undo your current live edits before opening the pending version.',
-								'scheduled-content-changes'
+								'edit-ahead'
 							)
 						),
 					working &&
@@ -933,7 +933,7 @@
 							null,
 							__(
 								'Save or undo your unsaved edits before returning to the live editor.',
-								'scheduled-content-changes'
+								'edit-ahead'
 							)
 						),
 					el(
@@ -952,11 +952,11 @@
 								scheduled
 									? __(
 											'Edit scheduled changes',
-											'scheduled-content-changes'
+											'edit-ahead'
 										)
 									: __(
 											'Edit concept',
-											'scheduled-content-changes'
+											'edit-ahead'
 										)
 							),
 						saveConcept && !toolbarTarget &&
@@ -972,7 +972,7 @@
 								working && !scheduled
 									? __(
 											'Save concept',
-											'scheduled-content-changes'
+											'edit-ahead'
 										)
 									: actions.concept
 							),
@@ -1074,11 +1074,11 @@
 							dialog === 'publish'
 								? __(
 										'These changes will go live immediately.',
-										'scheduled-content-changes'
+										'edit-ahead'
 									)
 							: scheduled
-									? __('The pending changes and their schedule will be removed. Your live content will stay as it is.', 'scheduled-content-changes')
-									: __('The pending changes will be removed. Your live content will stay as it is.', 'scheduled-content-changes')
+									? __('The pending changes and their schedule will be removed. Your live content will stay as it is.', 'edit-ahead')
+									: __('The pending changes will be removed. Your live content will stay as it is.', 'edit-ahead')
 						),
 						el(
 							Flex,
@@ -1090,7 +1090,7 @@
 								disabled: busy,
 								onClick: closeDialog,
 							},
-							__('Cancel', 'scheduled-content-changes')
+							__('Cancel', 'edit-ahead')
 						),
 						el(
 							Button,

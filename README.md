@@ -1,6 +1,18 @@
-# Scheduled Content Changes
+# Edit Ahead
 
-Scheduled Content Changes lets editors save a concept or schedule changes to a published WordPress post or page. The current version remains public until the changes are applied.
+**Make the edits now. Publish them when you’re ready.**
+
+## Get your next update ready in WordPress
+
+Your campaign starts Monday. You can update the landing page on Friday.
+
+With Edit Ahead, open a published post or page, make your changes, and save them as a draft. Visitors still see the current version. Come back to finish the update, publish it when you’re ready, or choose when it should go live.
+
+It works in the WordPress block editor you already use. The next version stays with the original page, so you can pick up where you left off.
+
+## For teams and developers
+
+Editors can prepare changes within their existing WordPress permissions. Scheduling and publishing require publishing access. If the live page and the pending update change the same field differently, the plugin flags it for review. Developers can extend which REST fields participate, and site operators can use their existing WP-Cron setup.
 
 The plugin is authored by [Rob Migchels](https://www.robmigchels.com/) and licensed under GPL-2.0-or-later.
 
