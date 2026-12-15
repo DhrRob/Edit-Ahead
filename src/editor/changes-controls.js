@@ -61,6 +61,7 @@ export default function ChangesControls( { id, type } ) {
 	const [ busy, setBusy ] = useState( false );
 	const [ error, setError ] = useState( '' );
 	const [ dialog, setDialog ] = useState( '' );
+	const [ comparison, setComparison ] = useState( null );
 	const [ reviewed, setReviewed ] = useState( false );
 	const [ loadAttempt, setLoadAttempt ] = useState( 0 );
 	const workingRef = useRef( null );
@@ -403,7 +404,9 @@ export default function ChangesControls( { id, type } ) {
 			if ( response.pending?.issue ) {
 				noticeStore.createWarningNotice(
 					describeIssue( response.pending.issue ),
-					{ type: 'snackbar' }
+					{
+						type: 'snackbar',
+					}
 				);
 			} else {
 				noticeStore.createSuccessNotice( messages[ action ], {
@@ -417,6 +420,41 @@ export default function ChangesControls( { id, type } ) {
 						'Could not save your changes. Try again.',
 						'edit-ahead'
 					)
+			);
+		} finally {
+			busyRef.current = false;
+			setBusy( false );
+		}
+	}
+
+	/** Loads a read-only comparison of the saved pending version. */
+	async function compareChanges() {
+		if (
+			busyRef.current ||
+			registry.select( editor.store ).isSavingPost() ||
+			registry.select( editor.store ).isEditedPostDirty() ||
+			registry.select( editor.store ).hasNonPostEntityChanges() ||
+			! pending?.version
+		) {
+			return;
+		}
+		setDialog( 'compare' );
+		setComparison( null );
+		setError( '' );
+		setBusy( true );
+		busyRef.current = true;
+		try {
+			const result = await apiFetch( {
+				path:
+					path +
+					'/compare?version=' +
+					encodeURIComponent( pending.version ),
+			} );
+			setComparison( result );
+		} catch ( failure ) {
+			setError(
+				failure.message ||
+					__( 'Could not compare changes. Try again.', 'edit-ahead' )
 			);
 		} finally {
 			busyRef.current = false;
@@ -673,6 +711,7 @@ export default function ChangesControls( { id, type } ) {
 			'style',
 			null,
 			'.components-panel__row.scheduled-content-changes-settings { min-height: 0; }' +
+				' .edit-ahead-comparison .diff-wrap { overflow-x: auto; } .edit-ahead-comparison table.diff { width: 100%; table-layout: fixed; border-collapse: collapse; } .edit-ahead-comparison td { vertical-align: top; overflow-wrap: anywhere; padding: var(--wpds-dimension-padding-xs, 6px); color: var(--wpds-color-foreground-content-neutral, #1e1e1e); } .edit-ahead-comparison .diff-deletedline { background: var(--wpds-color-background-surface-error-weak, #fbeaea); } .edit-ahead-comparison .diff-addedline { background: var(--wpds-color-background-surface-success-weak, #edfaef); } .edit-ahead-comparison del { background: var(--wpds-color-background-surface-error, #f3b4b4); } .edit-ahead-comparison ins { background: var(--wpds-color-background-surface-success, #a9deb3); }' +
 				( editingPending
 					? ' .editor-header__settings .editor-post-publish-button__button { display: none; }'
 					: '' )
@@ -695,6 +734,12 @@ export default function ChangesControls( { id, type } ) {
 						toggleProps: { variant: 'tertiary', size: 'compact' },
 						label: __( 'Changes actions', 'edit-ahead' ),
 						controls: [
+							{
+								title: __( 'Compare changes', 'edit-ahead' ),
+								onClick: compareChanges,
+								isDisabled:
+									blocked || dirty || ! pending?.version,
+							},
 							...( state.canPublish &&
 							( ! viewPending || ! pending.conflicts.length )
 								? [
@@ -876,6 +921,18 @@ export default function ChangesControls( { id, type } ) {
 						)
 					),
 				! toolbarTarget &&
+					state &&
+					el(
+						Button,
+						{
+							variant: 'secondary',
+							size: 'compact',
+							disabled: blocked || dirty || ! pending?.version,
+							onClick: compareChanges,
+						},
+						__( 'Compare changes', 'edit-ahead' )
+					),
+				! toolbarTarget &&
 					( saveConcept || state?.canPublish ) &&
 					el(
 						Flex,
@@ -959,6 +1016,124 @@ export default function ChangesControls( { id, type } ) {
 					)
 			)
 		),
+		dialog === 'compare' &&
+			el(
+				Modal,
+				{
+					title: __( 'Compare changes', 'edit-ahead' ),
+					size: 'large',
+					onRequestClose: busy ? undefined : closeDialog,
+					isDismissible: ! busy,
+					shouldCloseOnClickOutside: false,
+				},
+				el(
+					'div',
+					{ className: 'edit-ahead-comparison' },
+					busy &&
+						el(
+							'div',
+							{ role: 'status' },
+							el( Spinner ),
+							__( 'Preparing comparison…', 'edit-ahead' )
+						),
+					error &&
+						el(
+							Notice,
+							{ status: 'error', isDismissible: false },
+							error
+						),
+					comparison &&
+						el(
+							Fragment,
+							null,
+							el(
+								'p',
+								null,
+								__(
+									'Live version on the left; draft changes on the right. Removed text is struck through and added text is underlined.',
+									'edit-ahead'
+								)
+							),
+							...[
+								[ 'title', __( 'Title', 'edit-ahead' ) ],
+								[ 'content', __( 'Content', 'edit-ahead' ) ],
+							]
+								.filter( ( [ key ] ) =>
+									Object.hasOwn( comparison.diffs, key )
+								)
+								.map( ( [ key, label ] ) =>
+									el(
+										'section',
+										{ key },
+										el( 'h2', null, label ),
+										comparison.diffs[ key ]
+											? el( 'div', {
+													className: 'diff-wrap',
+													dangerouslySetInnerHTML: {
+														__html: comparison
+															.diffs[ key ],
+													},
+												} )
+											: el(
+													'p',
+													null,
+													__(
+														'This field differs only in whitespace.',
+														'edit-ahead'
+													)
+												)
+									)
+								),
+							comparison.other.length > 0 &&
+								el(
+									'section',
+									null,
+									el(
+										'h2',
+										null,
+										__(
+											'Other changed settings',
+											'edit-ahead'
+										)
+									),
+									el(
+										'ul',
+										null,
+										...comparison.other.map(
+											( label, index ) =>
+												el(
+													'li',
+													{ key: index },
+													label
+												)
+										)
+									)
+								),
+							comparison.unavailable.length > 0 &&
+								el(
+									Notice,
+									{ status: 'warning', isDismissible: false },
+									__(
+										'Some pending fields are unavailable and could not be compared. Restore the plugin that provides them:',
+										'edit-ahead'
+									),
+									' ',
+									comparison.unavailable.join( ', ' )
+								),
+							! Object.keys( comparison.diffs ).length &&
+								! comparison.other.length &&
+								! comparison.unavailable.length &&
+								el(
+									'p',
+									null,
+									__(
+										'There are no differences from the live version.',
+										'edit-ahead'
+									)
+								)
+						)
+				)
+			),
 		dialog === 'schedule' &&
 			el( ScheduleDialog, {
 				title: scheduleTitle,

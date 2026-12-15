@@ -33,6 +33,8 @@ Scheduled dates use the site's timezone. WP-Cron runs updates when it processes 
 
 Use WordPress **Preview** to check the draft changes currently open in the editor, including unsaved edits. Preview keeps the live version and any saved draft changes or schedule unchanged. Choose **Save draft** to keep your work; background autosaving is paused while editing draft changes. Previews follow WordPress core's field support, so settings such as a different template or categories may still reflect the live version.
 
+Choose **Compare changes** in the Changes menu to compare the current live title and content with the pending version. Other changed settings are listed by name. Save or undo any unsaved edits before comparing; a saved pending version is required. Comparison does not publish changes or modify a schedule.
+
 The plugin supports core editorial fields, including title, blocks, excerpt, featured image, slug, author, template, discussion settings, core footnotes, post categories and tags, format and sticky status, and page parent and order where available. Visibility and publication date use WordPress controls. Separate entities, such as synced patterns, use their own save workflow.
 
 Deactivating the plugin returns scheduled updates to a draft. Deleting it through WordPress removes its stored draft changes and scheduled jobs.

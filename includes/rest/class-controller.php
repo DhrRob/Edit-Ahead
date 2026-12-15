@@ -28,6 +28,22 @@ final class Controller {
 	public static function register(): void {
 		register_rest_route(
 			'scheduled-content-changes/v1',
+			'/posts/(?P<id>[\d]+)/compare',
+			array(
+				'methods'             => WP_REST_Server::READABLE,
+				'permission_callback' => array( self::class, 'permissions' ),
+				'callback'            => array( self::class, 'compare' ),
+				'args'                => array(
+					'version' => array(
+						'type'      => 'string',
+						'required'  => true,
+						'maxLength' => 36,
+					),
+				),
+			)
+		);
+		register_rest_route(
+			'scheduled-content-changes/v1',
 			'/posts/(?P<id>[\d]+)',
 			array(
 				array(
@@ -78,6 +94,68 @@ final class Controller {
 					),
 				),
 			)
+		);
+	}
+
+	/**
+	 * Compares a saved pending version with the current live values.
+	 *
+	 * @param WP_REST_Request $request Comparison request.
+	 * @return WP_REST_Response|WP_Error Comparison or error.
+	 */
+	public static function compare( WP_REST_Request $request ): WP_REST_Response|WP_Error {
+		$post = self::editable_post( (int) $request['id'] );
+		if ( is_wp_error( $post ) ) {
+			return $post;
+		}
+		return Changes::locked(
+			$post->ID,
+			static function () use ( $request, $post ) {
+				$post = self::editable_post( $post->ID );
+				if ( is_wp_error( $post ) ) {
+					return $post;
+				}
+				$pending = Changes::get( $post->ID );
+				if ( ! $pending || $pending['version'] !== $request['version'] ) {
+					return new WP_Error( 'scc_stale', __( 'The pending changes have changed. Reopen them and try again.', 'edit-ahead' ), array( 'status' => 409 ) );
+				}
+				$fields      = Fields::definitions( $post );
+				$live        = Fields::read( $post, $fields );
+				$diffs       = array();
+				$other       = array();
+				$unavailable = array();
+				foreach ( $pending['changes'] as $key => $value ) {
+					if ( ! array_key_exists( $key, $live ) || ! isset( $fields[ $key ] ) ) {
+						$unavailable[] = $key;
+						continue;
+					}
+					if ( Fields::comparable( $key, $value ) === $live[ $key ] ) {
+						continue;
+					}
+					if ( in_array( $key, array( 'title', 'content' ), true ) ) {
+						$diffs[ $key ] = wp_text_diff(
+							(string) $live[ $key ],
+							(string) $value,
+							array(
+								'show_split_view' => true,
+								'title_left'      => esc_html__( 'Live version', 'edit-ahead' ),
+								'title_right'     => esc_html__( 'Draft changes', 'edit-ahead' ),
+							)
+						);
+					} else {
+						$other[] = $fields[ $key ]['label'];
+					}
+				}
+				return new WP_REST_Response(
+					array(
+						'diffs'       => (object) $diffs,
+						'other'       => $other,
+						'unavailable' => $unavailable,
+					),
+					200,
+					array( 'Cache-Control' => 'private, no-store' )
+				);
+			}
 		);
 	}
 
@@ -155,7 +233,7 @@ final class Controller {
 
 		if ( $pending ) {
 			$saved_by = ! empty( $pending['saved_at'] ) && self::has_multiple_page_editors() ? get_userdata( $pending['user_id'] ) : false;
-			$version = array(
+			$version  = array(
 				'version'     => $pending['version'],
 				'changes'     => (object) $pending['changes'],
 				'conflicts'   => Changes::conflicts( $pending, $live ),

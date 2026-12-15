@@ -44,6 +44,10 @@ Editors can prepare changes within their existing WordPress permissions. Schedul
 
 Yes. Open the draft changes and use WordPress Preview to see the current editor contents, including unsaved edits. Preview leaves the live version, saved draft changes, and schedule unchanged. Choose Save draft to keep your work; background autosaving is paused while editing draft changes. Preview uses WordPress core's field support; settings such as templates and categories may still show their live values.
 
+= Can I compare draft changes with the live version? =
+
+Choose Compare changes in the Changes menu to see a text comparison of the title and content. Other changed settings are listed by name. Save or undo any unsaved edits before comparing; a saved pending version is required. Comparing does not publish changes or modify a schedule.
+
 = When will a scheduled update go live? =
 
 A notice in the live editor lets you open scheduled changes. Use **Remove schedule** in the Changes actions to stop automatic publication and keep the changes as a draft. WordPress applies scheduled updates when WP-Cron runs on or after the selected time. The site timezone is shown in the date picker. The original publication date stays the same.

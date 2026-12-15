@@ -29,6 +29,8 @@ The list-table links carry a one-time editor intent. The server passes the inten
 
 The editor resource is `/scheduled-content-changes/v1/posts/{id}`. GET returns the live field values, field labels and paths, pending state, conflict paths, publishing capability, and site timezone. POST accepts `concept`, `schedule`, `unschedule`, `publish`, and `discard` actions, together with a version token and the values required for the action.
 
+The read-only `/scheduled-content-changes/v1/posts/{id}/compare` resource requires the pending version token and the same editing permissions. Under the post lock it compares that version with current live values, returning core text diffs for title and content, labels for other changed fields, and identifiers for unavailable fields. It does not create revisions or alter the pending version. The editor requires a saved pending version and no unsaved edits before requesting comparison.
+
 The resource checks that the item is a published post or page, supports the block editor, and can be edited by the current user. Scheduling and publishing also require the post type's publish capability. Field preparation uses the core post REST controller's permission checks and validation. Browser requests use WordPress REST authentication.
 
 ## Scheduling and conflicts
