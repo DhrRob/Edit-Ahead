@@ -48,6 +48,14 @@ Deactivating the plugin returns scheduled updates to a draft. Deleting it throug
 - Scheduled updates use the scheduling user's permissions at execution. If access has been removed, the update returns to a draft for review.
 - Database locking and rollback use MySQL or MariaDB advisory locks and transactions. External side effects triggered by save hooks cannot be rolled back by the database transaction.
 
+### When a scheduled update has not appeared
+
+- **Still scheduled, but the time has passed:** Check the time in the site's timezone. If it is correct, ask the site administrator to check whether WP-Cron is processing due events. The selected time is when the update becomes due, not necessarily when it runs.
+- **Back in draft changes:** Open **Edit draft changes** on the original item and read the notice before scheduling again. Review any edits that overlap with the live version. If the person who scheduled it no longer has publishing access, ask an editor who can publish to review the draft.
+- **The original item is no longer published:** Its schedule is paused, and the proposed edits remain a draft. Review them before scheduling again on a published item.
+
+See [Scheduling and conflicts](docs/ARCHITECTURE.md#scheduling-and-conflicts) for how the pending version and its scheduled event are tracked.
+
 ## Project structure
 
 - `scheduled-content-changes.php` and `uninstall.php` are the WordPress entry points.
